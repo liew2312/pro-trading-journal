@@ -1,0 +1,1 @@
+PASS: window displayed; frames=32; x=1440; y=876; sitting=True; height=48; autoStart=True

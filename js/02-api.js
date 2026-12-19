@@ -5,6 +5,82 @@
   if (!window.api) window.api = {};
   window.api._setSupabaseClient = function(newClient) { sb = newClient; };
 
+  /* ---------- v71: หลายพอร์ต (พอร์ตจริง / พอร์ตเดโม) ----------
+     ทุกแถวมีคอลัมน์ portfolio_id (ค่าเดิม = 'main' พอร์ตหลัก)
+     รายชื่อพอร์ตเก็บใน user_metadata.tj_portfolios (ซิงก์ข้ามเครื่อง) + สำเนาใน localStorage
+     พอร์ตที่เลือกอยู่เก็บในเครื่อง (tj_active_port) · '__all_real' = รวมพอร์ตจริงทั้งหมด (ไม่รวมเดโม)
+     ทุกหน้าดึงข้อมูลผ่าน fetchAllRows → กรองตามพอร์ตที่เลือกที่จุดเดียว */
+  const PORT_MAIN = "main", PORT_ALL_REAL = "__all_real";
+  const PORTS_KEY = "tj_portfolios", ACTIVE_KEY = "tj_active_port";
+  const PORT_SQL = "alter table journal_entries add column if not exists portfolio_id text not null default 'main';";
+  const PORT_SQL_MSG = "ฐานข้อมูลยังไม่มีคอลัมน์ portfolio_id จึงบันทึกลงพอร์ตอื่นนอกจากพอร์ตหลักไม่ได้ — เปิด ตั้งค่า > จัดการพอร์ต เพื่อดูคำสั่ง SQL ที่ต้องรันใน Supabase";
+  function normPorts(list) {
+    list = (Array.isArray(list) ? list : []).filter(p => p && p.id && p.id !== PORT_ALL_REAL)
+      .map(p => ({ id: String(p.id), name: String(p.name || "พอร์ต"), type: p.type === "demo" ? "demo" : "real", color: p.color || "", start: Number(p.start) || 0, created: p.created || 0 }));
+    if (!list.some(p => p.id === PORT_MAIN)) list.unshift({ id: PORT_MAIN, name: "พอร์ตหลัก", type: "real", color: "", start: 0, created: 0 });
+    return list;
+  }
+  let ports = normPorts((() => { try { return JSON.parse(localStorage.getItem(PORTS_KEY) || "null"); } catch (e) { return null; } })());
+  let activePort = (() => { try { return localStorage.getItem(ACTIVE_KEY) || PORT_MAIN; } catch (e) { return PORT_MAIN; } })();
+  const portById = id => ports.find(p => p.id === id) || null;
+  const validActive = () => { if (activePort !== PORT_ALL_REAL && !portById(activePort)) activePort = PORT_MAIN; return activePort; };
+  const portOf = r => (r && r.portfolio_id) ? String(r.portfolio_id) : PORT_MAIN;
+  const isDemoPort = id => { const p = portById(id); return !!(p && p.type === "demo"); };
+  function inScope(r) {
+    const a = validActive(), id = portOf(r);
+    return a === PORT_ALL_REAL ? !isDemoPort(id) : id === a;
+  }
+  // พอร์ตที่บันทึกใหม่จะเข้า (มุมมองรวม → พอร์ตหลัก)
+  const writePortId = () => { const a = validActive(); return a === PORT_ALL_REAL ? PORT_MAIN : a; };
+  function applyPort(row, id) {
+    id = id || row.portfolio_id || writePortId();
+    if (window._tjPortCol === false) {
+      if (id !== PORT_MAIN) throw new Error(PORT_SQL_MSG);
+      delete row.portfolio_id; return row;
+    }
+    row.portfolio_id = id; return row;
+  }
+  // คอลัมน์ portfolio_id หายจากฐานข้อมูล → พอร์ตหลักบันทึกต่อได้ พอร์ตอื่นแจ้งวิธีแก้
+  function dropPortCol(rows, error) {
+    if (!/portfolio_id/i.test(String((error && error.message) || ""))) return false;
+    window._tjPortCol = false;
+    try { document.dispatchEvent(new CustomEvent("tj:portcol")); } catch (e) {}
+    (Array.isArray(rows) ? rows : [rows]).forEach(r => { if (portOf(r) !== PORT_MAIN) throw new Error(PORT_SQL_MSG); delete r.portfolio_id; });
+    return true;
+  }
+  let portAuth = null;
+  function portAuthClient() { if (!portAuth) try { portAuth = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch (e) {} return portAuth; }
+  async function savePorts() {
+    ports = normPorts(ports);
+    try { localStorage.setItem(PORTS_KEY, JSON.stringify(ports)); } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent("tj:ports")); } catch (e) {}
+    try { const a = portAuthClient(); if (a) { const { error } = await a.auth.updateUser({ data: { tj_portfolios: ports } }); if (error) throw error; } }
+    catch (e) { console.warn("[ports] save", e); }
+  }
+  async function syncPorts() {
+    try {
+      const a = portAuthClient(); if (!a) return;
+      const { data } = await a.auth.getUser();
+      const remote = data && data.user && data.user.user_metadata && data.user.user_metadata.tj_portfolios;
+      if (!Array.isArray(remote)) { if (ports.length > 1) await savePorts(); return; }   // เครื่องนี้มีพอร์ตแต่ยังไม่เคยซิงก์ → ส่งขึ้น
+      const next = normPorts(remote);
+      if (JSON.stringify(next) === JSON.stringify(ports)) return;
+      const before = activePort; ports = next; validActive();
+      try { localStorage.setItem(PORTS_KEY, JSON.stringify(ports)); } catch (e) {}
+      try { document.dispatchEvent(new CustomEvent("tj:ports")); } catch (e) {}
+      if (typeof window.loadAllData === "function") setTimeout(() => window.loadAllData(), 0);
+      if (before !== activePort) try { localStorage.setItem(ACTIVE_KEY, activePort); } catch (e) {}
+    } catch (e) { console.warn("[ports] sync", e); }
+  }
+  function setActivePort(id) {
+    activePort = id === PORT_ALL_REAL || portById(id) ? id : PORT_MAIN;
+    try { localStorage.setItem(ACTIVE_KEY, activePort); } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent("tj:port", { detail: { id: activePort } })); } catch (e) {}
+    if (typeof window.loadAllData === "function") window.loadAllData();
+  }
+  // แถวทั้งหมด (ทุกพอร์ต) ของพอร์ตที่ระบุ — ใช้ตอนรีเซ็ต/ลบพอร์ต
+  async function rowsOfPort(id) { const all = await fetchAllRowsRaw(); return all.filter(r => portOf(r) === id); }
+
   /* ---------- helper: ย่อ/บีบอัดภาพกราฟก่อนอัปโหลด (v63) ----------
      ภาพแคปหน้าจอ PNG มักใหญ่ 1–3 MB → แปลงเป็น WebP (หรือ JPEG ถ้าเครื่องไม่รองรับ) ด้านยาวสุด 1920px
      เหลือราว 150–300 KB · ถ้าบีบแล้วไม่เล็กลง ใช้ไฟล์เดิม */
@@ -155,6 +231,7 @@
       r_mult:        rMult,
       user_id:       window._currentUserId || null
     };
+    applyPort(row);
 
     // วันที่เทรด (+ เวลาเข้า) → created_at เพื่อให้ปฏิทิน/เซสชัน/สถิติตามเวลาถูกต้อง แม้บันทึกย้อนหลัง
     if (data.tradeDate && /^\d{4}-\d{2}-\d{2}$/.test(data.tradeDate)) {
@@ -171,6 +248,7 @@
   // ถ้าฐานข้อมูลยังไม่มีคอลัมน์ chart_htf → บันทึกต่อได้โดยตัดภาพ HTF ออก แล้วแจ้งวิธีเพิ่มคอลัมน์
   function dropMissingCol(row, error) {
     const msg = String((error && error.message) || "");
+    if ("portfolio_id" in row && dropPortCol(row, error)) return true;
     if (row.created_at && /created_at/i.test(msg)) { delete row.created_at; return true; }
     if ("chart_htf" in row && /chart_htf/i.test(msg)) {
       const lost = !!row.chart_htf; delete row.chart_htf; window._tjHtfCol = false;
@@ -183,7 +261,7 @@
   async function saveTradeData(data) {
     const row = await buildTradeRow(data);
     let { error } = await sb.from(TABLE_NAME).insert(row);
-    for (let k = 0; error && k < 2 && dropMissingCol(row, error); k++) ({ error } = await sb.from(TABLE_NAME).insert(row));
+    for (let k = 0; error && k < 3 && dropMissingCol(row, error); k++) ({ error } = await sb.from(TABLE_NAME).insert(row));
     if (error) throw new Error(error.message);
     return true;
   }
@@ -192,10 +270,11 @@
   async function updateTradeData(id, data) {
     const row = await buildTradeRow(data);
     delete row.user_id;
+    delete row.portfolio_id;   // แก้ไขออเดอร์ = อยู่พอร์ตเดิม
     let q = sb.from(TABLE_NAME).update(row).eq("id", id);
     if (window._currentUserId) q = q.eq("user_id", window._currentUserId);
     let { error } = await q;
-    for (let k = 0; error && k < 2 && dropMissingCol(row, error); k++) {
+    for (let k = 0; error && k < 3 && dropMissingCol(row, error); k++) {
       q = sb.from(TABLE_NAME).update(row).eq("id", id);
       if (window._currentUserId) q = q.eq("user_id", window._currentUserId);
       ({ error } = await q);
@@ -219,7 +298,9 @@
       followed_plan: "-", overtrade: "-", revenge: "-", lot_respected: "-",
       user_id: window._currentUserId || null
     };
-    const { error } = await sb.from(TABLE_NAME).insert(row);
+    applyPort(row, formObject.portfolioId);
+    let { error } = await sb.from(TABLE_NAME).insert(row);
+    if (error && dropPortCol(row, error)) ({ error } = await sb.from(TABLE_NAME).insert(row));
     if (error) throw new Error(error.message);
     return true;
   }
@@ -230,10 +311,12 @@
   const isMissedRow = r => String(r.outcome||'') === 'MISSED';
   const isSideRow = r => isOpenRow(r) || isMissedRow(r);   // ไม่นับในสถิติ
   async function fetchAllRows(includeOpen) {
-    const all = await fetchAllRowsRaw();
+    const raw = await fetchAllRowsRaw();
+    if (raw.length) window._tjPortCol = Object.prototype.hasOwnProperty.call(raw[0], "portfolio_id");
+    const all = raw.filter(inScope);
     window._tjOpenRows = all.filter(isOpenRow);
     window._tjMissedRows = all.filter(isMissedRow);
-    if (all.length) { const had = window._tjHtfCol; window._tjHtfCol = Object.prototype.hasOwnProperty.call(all[0], 'chart_htf');
+    if (raw.length) { const had = window._tjHtfCol; window._tjHtfCol = Object.prototype.hasOwnProperty.call(raw[0], 'chart_htf');
       if (had !== window._tjHtfCol) try{ document.dispatchEvent(new CustomEvent('tj:htfcol', { detail: { lost:false } })); }catch(e){} }
     try{ document.dispatchEvent(new CustomEvent('tj:open')); }catch(e){}
     return includeOpen === true ? all : all.filter(r => !isSideRow(r));
@@ -313,7 +396,7 @@
       var blob = new Blob(["﻿"+lines.join('\r\n')], {type:'text/csv;charset=utf-8;'});
       var url = URL.createObjectURL(blob); var a=document.createElement('a'); var d=new Date();
       var pad = function(n){ return (n<10?'0':'')+n; };
-      a.href=url; a.download='trading-journal-backup-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.csv';
+      a.href=url; a.download='trading-journal-backup-'+(ports.length>1?String(portLabel(validActive())).replace(/[\\/:*?"<>|\s]+/g,'_')+'-':'')+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.csv';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(function(){ URL.revokeObjectURL(url); },1000);
       try{ localStorage.setItem('tj_last_backup', String(Date.now())); document.dispatchEvent(new CustomEvent('tj:backup')); }catch(e){}
@@ -337,26 +420,34 @@
       try{
         var text=await file.text(); var records=_parseCSV(text);
         if(!records.length){ alert('ไม่พบข้อมูลในไฟล์ CSV'); return; }
-        if(!confirm('นำเข้า '+records.length+' รายการเข้าสู่พอร์ต? (ข้อมูลเดิมจะยังอยู่)')) return;
+        if(!confirm('นำเข้า '+records.length+' รายการเข้าสู่ "'+portLabel(writePortId())+'"? (ข้อมูลเดิมจะยังอยู่)')) return;
         var numCols=['lots','pnl','mae','mfe','entry_price','sl_price','tp_price','r_mult'];
         var clean=records.map(function(r){ var o={}; Object.keys(r).forEach(function(k){ if(k!=='id'&&k!=='created_at') o[k]=r[k]; });
           numCols.forEach(function(k){ if(o[k]===''||o[k]===undefined) o[k]=null; else { var n=parseFloat(o[k]); o[k]=isNaN(n)?null:n; } });
-          o.user_id=window._currentUserId||o.user_id||null; return o; });
+          o.user_id=window._currentUserId||o.user_id||null; delete o.portfolio_id; return applyPort(o); });
         var res=await sb.from(TABLE_NAME).insert(clean);
+        if(res.error && dropPortCol(clean, res.error)) res=await sb.from(TABLE_NAME).insert(clean);
         if(res.error) throw new Error(res.error.message);
         dropCache(); alert('นำเข้าสำเร็จ '+clean.length+' รายการ'); location.reload();
       }catch(e){ alert('นำเข้าไม่สำเร็จ: '+(e.message||e)); }
     };
     inp.click();
   }
+  const portLabel = id => id === PORT_ALL_REAL ? "รวมพอร์ตจริงทั้งหมด" : ((portById(id) || {}).name || "พอร์ตหลัก");
   async function clearAllData(){
-    if(!confirm('⚠️ ลบข้อมูลการเทรดทั้งหมดถาวร? การกระทำนี้ย้อนกลับไม่ได้')) return;
-    if(!confirm('ยืนยันอีกครั้ง — ต้องการลบข้อมูลทั้งหมดจริงหรือไม่?')) return;
+    var single = ports.length === 1 && validActive() === PORT_MAIN;
+    var label = single ? 'ข้อมูลการเทรดทั้งหมด' : 'ข้อมูลทั้งหมดใน "'+portLabel(validActive())+'"';
+    if(!confirm('⚠️ ลบ'+label+'ถาวร? การกระทำนี้ย้อนกลับไม่ได้')) return;
+    if(!confirm('ยืนยันอีกครั้ง — ต้องการลบ'+label+'จริงหรือไม่?')) return;
     try{
-      var q=sb.from(TABLE_NAME).delete();
-      if(window._currentUserId) q=q.eq('user_id', window._currentUserId); else q=q.not('id','is',null);
-      var res=await q; if(res.error) throw new Error(res.error.message);
-      dropCache(); alert('ลบข้อมูลทั้งหมดเรียบร้อยแล้ว'); location.reload();
+      if(single){
+        var q=sb.from(TABLE_NAME).delete();
+        if(window._currentUserId) q=q.eq('user_id', window._currentUserId); else q=q.not('id','is',null);
+        var res=await q; if(res.error) throw new Error(res.error.message);
+      } else {
+        var rows=await fetchAllRows(true); await deleteMany(rows.map(function(r){ return r.id; }));
+      }
+      dropCache(); alert('ลบ'+label+'เรียบร้อยแล้ว'); location.reload();
     }catch(e){ alert('ลบไม่สำเร็จ: '+(e.message||e)); }
   }
   window.exportDataCSV=exportDataCSV; window.importData=importData; window.clearAllData=clearAllData;
@@ -761,10 +852,11 @@
 
   /* ---------- insertRows / updateRow (นำเข้า MT5, ทบทวนสัปดาห์) ---------- */
   async function insertRows(rows) {
-    const list = (Array.isArray(rows) ? rows : [rows]).map(r => Object.assign({ user_id: window._currentUserId || null }, r));
+    const list = (Array.isArray(rows) ? rows : [rows]).map(r => applyPort(Object.assign({ user_id: window._currentUserId || null }, r)));
     for (let i = 0; i < list.length; i += 200) {
       let chunk = list.slice(i, i + 200);
       let { error } = await sb.from(TABLE_NAME).insert(chunk);
+      if (error && dropPortCol(chunk, error)) ({ error } = await sb.from(TABLE_NAME).insert(chunk));
       if (error && /created_at/i.test(error.message || "")) {
         chunk = chunk.map(r => { const o = Object.assign({}, r); delete o.created_at; return o; });
         ({ error } = await sb.from(TABLE_NAME).insert(chunk));
@@ -796,6 +888,33 @@
   const afterWrite = fn => async function () { try { return await fn.apply(this, arguments); } finally { invalidate(); } };
   saveTradeData = afterWrite(saveTradeData); updateTradeData = afterWrite(updateTradeData); saveFundingData = afterWrite(saveFundingData);
   deleteTrade = afterWrite(deleteTrade); insertRows = afterWrite(insertRows); updateRow = afterWrite(updateRow); deleteMany = afterWrite(deleteMany);
+
+  window.tjPort = {
+    MAIN: PORT_MAIN, ALL_REAL: PORT_ALL_REAL, SQL: PORT_SQL,
+    list: () => ports.slice(), get: portById, active: validActive, writeId: writePortId, label: portLabel,
+    isDemo: isDemoPort, isDemoView: () => isDemoPort(validActive()), portOf, setActive: setActivePort, sync: syncPorts,
+    hasCol: () => window._tjPortCol,
+    async add(p) {
+      const id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      ports.push({ id, name: p.name, type: p.type, color: p.color || "", start: Number(p.start) || 0, created: Date.now() });
+      await savePorts(); return id;
+    },
+    async update(id, patch) { const p = portById(id); if (!p) return; Object.assign(p, patch, { id }); await savePorts(); },
+    async remove(id) {
+      if (id === PORT_MAIN) throw new Error("ลบพอร์ตหลักไม่ได้");
+      const rows = await rowsOfPort(id); if (rows.length) await deleteMany(rows.map(r => r.id));
+      ports = ports.filter(p => p.id !== id); await savePorts();
+      if (activePort === id) setActivePort(PORT_MAIN); else if (typeof window.loadAllData === "function") window.loadAllData();
+    },
+    // ลบทุกรายการในพอร์ต แล้วใส่เงินทุนเริ่มต้นใหม่ (ใช้กับพอร์ตเดโม)
+    async reset(id, start) {
+      const rows = await rowsOfPort(id); if (rows.length) await deleteMany(rows.map(r => r.id));
+      if (Number(start) > 0) await saveFundingData({ fundType: "Deposit", amount: Number(start), fundNotes: "เงินทุนเริ่มต้น (เดโม)", portfolioId: id });
+      if (typeof window.loadAllData === "function") window.loadAllData();
+    },
+    async deposit(id, amount, note) { await saveFundingData({ fundType: "Deposit", amount: Number(amount), fundNotes: note || "เงินทุนเริ่มต้น", portfolioId: id }); },
+    async countRows(id) { return (await rowsOfPort(id)).length; }
+  };
 
   window.api = { uploadImage: uploadImageBlob, saveTradeData, updateTradeData, saveFundingData, getDashboardMetrics, getTradeHistory, getAllRows: fetchAllRows, deleteTrade, insertRows, updateRow, deleteMany };
 
