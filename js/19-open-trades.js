@@ -147,12 +147,8 @@
   window.tjCloseTrade = closeTrade;
 
   // ── หน้าต่างรายละเอียด: ปุ่ม "เพิ่มภาพหลังเทรด" ถ้ายังไม่มี ──
-  (function hookModal(){
-    const orig = window.showTradeModal;
-    if(typeof orig!=='function'){ setTimeout(hookModal,60); return; }
-    window.showTradeModal = function(trade){
-      const r = orig.apply(this, arguments);
-      const eb = $('tj-edit-btn'); if(!eb) return r;
+  tjOn('tj:modal', function(trade){
+      const eb = $('tj-edit-btn'); if(!eb) return;
       let ab = $('tj-after-btn');
       if(!ab){
         ab = document.createElement('button'); ab.type='button'; ab.id='tj-after-btn';
@@ -168,9 +164,7 @@
       const isTrade = trade && trade.id!=null && trade.type!=='Deposit' && trade.type!=='Withdraw';
       ab.style.display = (isTrade && !trade.chartAfter) ? '' : 'none';
       ab.dataset.id = trade && trade.id;
-      return r;
-    };
-  })();
+  });
 
   render(); renderMissed();
 })();

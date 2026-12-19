@@ -2,7 +2,7 @@
   const TH_MONTHS = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
   const TH_MON_S  = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
   const DOW_S = ["อา","จ","อ","พ","พฤ","ศ","ส"];
-  const state = { rows: [], calY: new Date().getFullYear(), calM: new Date().getMonth(), calMode: 'month', cumMode: 'trade', hmMetric: 'pnl' };
+  const state = { rows: [], calY: new Date().getFullYear(), calM: new Date().getMonth(), calMode: 'month', hmMetric: 'pnl' };
   const charts = {};
 
   // ── helpers ──
@@ -24,12 +24,8 @@
     const gf = window._globalFilter || {};
     const fm = (document.getElementById('filter-month')||{}).value || 'all';
     const fy = (document.getElementById('filter-year')||{}).value || 'all';
-    let cutoff = null;
-    if(withDate && gf.preset && gf.preset!=='all'){
-      const now = new Date();
-      if(gf.preset==='ytd') cutoff = new Date(now.getFullYear(),0,1);
-      else { const days = {'7d':7,'30d':30,'90d':90,'1y':365}[gf.preset]; if(days){ cutoff = new Date(now); cutoff.setDate(cutoff.getDate()-days); } }
-    }
+    const cutoff = (withDate && window.tjPresetCutoff) ? window.tjPresetCutoff(gf.preset) : null;
+    const cutEnd = (withDate && window.tjPresetEnd) ? window.tjPresetEnd(gf.preset) : null;
     const out = [];
     for(const r of rows){
       if(!isTrade(r)) continue;
@@ -41,6 +37,7 @@
       if(gf.side==='short' && type!=='Sell') continue;
       if(withDate){
         if(cutoff && d < cutoff) continue;
+        if(cutEnd && d >= cutEnd) continue;
         if(fm!=='all' && (d.getMonth()+1)!=fm) continue;
         if(fy!=='all' && d.getFullYear()!=fy) continue;
       }
@@ -138,8 +135,7 @@
   }
   function openDay(k){
     if(!k) return;
-    const t = document.getElementById('history-filter-type'), d = document.getElementById('history-filter-day');
-    if(t && d){ t.value='day'; d.value=k; if(typeof toggleHistoryFilterInput==='function') toggleHistoryFilterInput(); }
+    if(window.tjSetRange) window.tjSetRange('day', k);
     switchTab('history');
     window.scrollTo({top:0,behavior:'smooth'});
   }
@@ -205,37 +201,10 @@
       + kpi('ขาดทุนรวม', s.gl? '-'+fmt$(s.gl):'$0.00', '', s.gl?'neg':'');
 
     const b = chartBase();
-    // Cumulative
-    let labels=[], data=[];
-    if(state.cumMode==='day'){ let c=0; dks.forEach(k=>{ c+=days[k].pnl; labels.push(k.slice(8)+'/'+k.slice(5,7)); data.push(+c.toFixed(2)); }); }
-    else { let c=0; trades.forEach((t,i)=>{ c+=t.pnl; labels.push('#'+(i+1)+' · '+pad(t.d.getDate())+'/'+pad(t.d.getMonth()+1)); data.push(+c.toFixed(2)); }); }
-    const last = data.length? data[data.length-1] : 0;
-    const lineVar = last>=0 ? '--profit' : '--loss';
-    mkChart('cum','tjCumChart',{ type:'line',
-      data:{ labels, datasets:[{ data, borderColor:cssVar(lineVar), borderWidth:2, pointRadius:0, pointHoverRadius:4, tension:.25, fill:{target:'origin', above:rgba('--profit',.12), below:rgba('--loss',.12)} }] },
-      options:{ responsive:true, maintainAspectRatio:false, animation:{duration:300}, interaction:{mode:'index',intersect:false},
-        plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=>' '+fmt$(c.parsed.y,true) } } },
-        scales:{ x:{ grid:{display:false}, ticks:{color:b.axis,font:b.font,maxTicksLimit:7,maxRotation:0} },
-                 y:{ grid:{color:b.grid}, border:{display:false}, ticks:{color:b.axis,font:b.font,callback:moneyTick} } } } });
-
     // Daily bars
     const dv = dks.map(k=>+days[k].pnl.toFixed(2));
     mkChart('daily','tjDailyChart',{ type:'bar', data:{ labels: dks.map(k=>k.slice(8)+'/'+k.slice(5,7)), datasets:[{ data:dv, backgroundColor:barColors(dv), borderRadius:3, maxBarThickness:22 }] },
       options: barOpts(c=>' '+fmt$(c.parsed.y,true)+' · '+days[dks[c.dataIndex]].n+' ไม้') });
-
-    // Day of week (Mon..Sun)
-    const order=[1,2,3,4,5,6,0], dow = Array.from({length:7},()=>({p:0,n:0}));
-    trades.forEach(t=>{ const x=dow[t.d.getDay()]; x.p+=t.pnl; x.n++; });
-    const dowV = order.map(i=>+dow[i].p.toFixed(2));
-    mkChart('dow','tjDowChart',{ type:'bar', data:{ labels: order.map(i=>DOW_S[i]), datasets:[{ data:dowV, backgroundColor:barColors(dowV), borderRadius:4, maxBarThickness:36 }] },
-      options: barOpts(c=>' '+fmt$(c.parsed.y,true)+' · '+dow[order[c.dataIndex]].n+' ไม้') });
-
-    // Hour
-    const hr = Array.from({length:24},()=>({p:0,n:0}));
-    trades.forEach(t=>{ hr[t.hour].p+=t.pnl; hr[t.hour].n++; });
-    const hv = hr.map(x=>+x.p.toFixed(2));
-    mkChart('hour','tjHourChart',{ type:'bar', data:{ labels: hr.map((_,i)=>pad(i)), datasets:[{ data:hv, backgroundColor:barColors(hv), borderRadius:3, maxBarThickness:18 }] },
-      options: barOpts(c=>' '+pad(c.dataIndex)+':00 · '+fmt$(c.parsed.y,true)+' · '+hr[c.dataIndex].n+' ไม้') });
 
     renderHeatmap(trades);
     renderLongShort(trades);
@@ -336,8 +305,6 @@
   let _hmW = window.innerWidth < 600;
   window.addEventListener('resize', ()=>{ const w = window.innerWidth < 600; if(w!==_hmW){ _hmW = w; try{ renderHeatmap(applyFilters(state.rows,true)); }catch(e){} } });
   function wirePerf(){
-    document.querySelectorAll('#tj-perf-cum-mode button').forEach(b=>b.addEventListener('click',()=>{
-      state.cumMode=b.dataset.m; document.querySelectorAll('#tj-perf-cum-mode button').forEach(x=>x.classList.toggle('active',x===b)); renderPerformance(); }));
     document.querySelectorAll('#tj-hm-metric button').forEach(b=>b.addEventListener('click',()=>{
       state.hmMetric=b.dataset.m; document.querySelectorAll('#tj-hm-metric button').forEach(x=>x.classList.toggle('active',x===b)); renderHeatmap(applyFilters(state.rows,true)); }));
   }
@@ -370,7 +337,7 @@
     window[name] = function(){ const r = orig.apply(this, arguments); try{ after.apply(this, arguments); }catch(e){ console.error(e); } return r; };
   }
   hook('loadAllData', refreshRows);
-  hook('switchTab', id => { if(id==='calendar'||id==='analytics') setTimeout(renderAll, 30); });
+  tjOn('tj:tab', id => { if(id==='calendar'||id==='analytics') setTimeout(renderAll, 30); });
   hook('toggleDarkMode', () => setTimeout(()=>{ renderAll(); if(window._lastMetrics && typeof window.updateDashboardUI==='function') window.updateDashboardUI(window._lastMetrics); }, 30));
 
   wireCalendar();

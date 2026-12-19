@@ -193,11 +193,7 @@
     if(/\.(png|jpe?g|webp|gif)(\?|$)/i.test(url) || /\/storage\/v1\/object\//.test(url)) return url;
     return '';
   }
-  (function hookModal(){
-    const orig = window.showTradeModal;
-    if(typeof orig!=='function'){ setTimeout(hookModal,60); return; }
-    window.showTradeModal = function(trade){
-      orig(trade);
+  tjOn('tj:modal', function(trade){
       const host = $('tj-modal-shots'); if(!host) return;
       host.innerHTML = '';
       if(!trade || trade.type==='Deposit' || trade.type==='Withdraw') return;
@@ -209,25 +205,18 @@
         fig.querySelector('img').addEventListener('error',()=>fig.remove());
         host.appendChild(fig);
       });
-    };
-  })();
+  });
 
   // ── ลบรายการเทรด / ฝาก-ถอน ทีละรายการ ─────────────────
-  (function hookDel(){
-    const orig = window.showTradeModal;
-    if(typeof orig!=='function'){ setTimeout(hookDel,60); return; }
-    window.showTradeModal = function(trade){
+  tjOn('tj:modal', function(trade){
       window._tjModalTrade = trade || null;
-      const r = orig.apply(this, arguments);
       const btn = $('tj-del-btn');
       if(btn){
         const isFund = trade && (trade.type==='Deposit' || trade.type==='Withdraw');
         btn.disabled = !(trade && trade.id!=null);
         btn.querySelector('span').textContent = isFund ? 'ลบรายการ'+(trade.type==='Deposit'?'ฝาก':'ถอน')+'นี้' : 'ลบออเดอร์นี้';
       }
-      return r;
-    };
-  })();
+  });
   $('tj-del-btn') && $('tj-del-btn').addEventListener('click', async ()=>{
     const t = window._tjModalTrade; if(!t || t.id==null) return;
     const isFund = t.type==='Deposit' || t.type==='Withdraw';

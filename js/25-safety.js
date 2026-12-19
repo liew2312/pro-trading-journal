@@ -178,11 +178,7 @@
   document.addEventListener('tj:backup', ()=>{ renderBackup(); toast('ดาวน์โหลดไฟล์สำรองแล้ว — เก็บไว้ที่ปลอดภัยนะครับ', 3600); });
 
   // ── wire ──
-  (function hookTab(){
-    const o = window.switchTab;
-    if(typeof o !== 'function'){ setTimeout(hookTab, 60); return; }
-    window.switchTab = function(id){ const r = o.apply(this, arguments); if(id === 'add-trade') setTimeout(showBanner, 80); else hideBanner(); return r; };
-  })();
+  tjOn('tj:tab', id=>{ if(id === 'add-trade') setTimeout(showBanner, 80); else hideBanner(); });
   setTimeout(()=>{ const pg = document.querySelector('.page-section.active'); if(pg && pg.id === 'add-trade') showBanner(); paintNet(); }, 1200);
   window.tjDraft = { clear: clearDraft, show: showBanner };
 })();

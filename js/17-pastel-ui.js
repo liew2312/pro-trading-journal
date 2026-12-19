@@ -22,16 +22,9 @@
       const empty = document.getElementById('pj-empty');
       if(empty) empty.hidden = n>0;
       if(d) d.classList.toggle('pj-is-empty', n===0);
-      const ins = document.getElementById('ai-insights-container');
-      if(ins && n>0 && !ins.children.length) ins.innerHTML = '<div class="pj-insight-none">ยังไม่มีข้อสังเกตในช่วงนี้ บันทึกเพิ่มอีกสักหน่อยแล้วระบบจะเริ่มเห็นรูปแบบการเทรดของคุณ</div>';
     }catch(e){ console.error('pj hero', e); }
   }
-  function install(){
-    const orig = window.updateDashboardUI;
-    if(typeof orig!=='function'){ setTimeout(install,60); return; }
-    window.updateDashboardUI = function(data){ orig.apply(this, arguments); apply(data); };
-  }
-  install();
+  tjOn('tj:metrics', apply);
   // กันค้าง: ถ้าผ่านไป 15 วินาทียังไม่มีข้อมูล ให้เลิกแสดงโครงร่าง
   setTimeout(()=>{ const d=dash(); if(d) d.classList.remove('pj-loading'); }, 15000);
 })();
@@ -42,12 +35,12 @@
   // ── แท็บหน้าสถิติ ──
   const an = document.getElementById('analytics');
   if(an){
-    const MAP = [['overview',['#stat-tp','#tjCumChart','#tjDailyChart','#adv-streak','#rDistChart']],
-                 ['time',['#tj-heatmap','#tj-sess-perf','#tjDowChart']],
-                 ['behave',['#tj-news-perf','#tj-eff-perf','#tag-best','#tj-behave-perf']],
+    const MAP = [['overview',['#stat-tp','#tj-ls','#tjDailyChart','#rDistChart']],
+                 ['time',['#tj-heatmap','#tj-sess-perf']],
+                 ['behave',['#tj-news-perf','#tj-eff-perf','#tj-behave-perf']],
                  ['setup',['#tj-grade-perf','#setup-stats-container']]];
     [...an.children].forEach(el=>{
-      if(el.dataset.pjTab || el.classList.contains('tj-page-head') || el.id==='tj-filterbar' || el.id==='pj-perf-tabs' || el.classList.contains('pj-dup-hidden')) return;
+      if(el.dataset.pjTab || el.classList.contains('tj-page-head') || el.id==='tj-filterbar' || el.id==='pj-perf-tabs') return;
       for(const [t,sels] of MAP){ if(sels.some(q=>el.querySelector(q))){ el.dataset.pjTab = t; return; } }
     });
     const tabs = document.getElementById('pj-perf-tabs');
@@ -78,11 +71,7 @@
       if(dk && data && data.disciplineScore!=null && data.disciplineScore!=='') dk.textContent = data.disciplineScore;
     }catch(e){ console.error('pj v42', e); }
   }
-  (function install(){
-    const orig = window.updateDashboardUI;
-    if(typeof orig!=='function'){ setTimeout(install,60); return; }
-    window.updateDashboardUI = function(data){ orig.apply(this, arguments); after(data); };
-  })();
+  tjOn('tj:metrics', after);
 
   // ── ปุ่มเลือกทิศทาง / ผลลัพธ์ (ผูกกับ select เดิม → ค่าที่บันทึกเหมือนเดิมทุกอย่าง) ──
   const form = document.getElementById('tradeForm');
@@ -121,11 +110,7 @@
     const target = slot || park;
     if(pill.parentNode !== target) target.appendChild(pill);
   }
-  (function hook(){
-    const orig = window.switchTab;
-    if(typeof orig!=='function'){ setTimeout(hook,60); return; }
-    window.switchTab = function(id){ const r = orig.apply(this, arguments); try{ place(id); }catch(e){} return r; };
-    const act = document.querySelector('.page-section.active'); place(act ? act.id : 'dashboard');
-  })();
+  tjOn('tj:tab', place);
+  const act = document.querySelector('.page-section.active'); place(act ? act.id : 'dashboard');
 })();
 

@@ -26,7 +26,7 @@
   --pj-veil:#FFFFFF; --pj-float:5px 5px 0 rgba(245,241,230,.9);
 }
 /* บล็อกสี: ตัวอักษรเข้มเสมอ (ตั้งตัวแปรใหม่เฉพาะภายในการ์ด) */
-[data-skin="pop"] :is(.tj-today,.pj-main,.pj-perf-hero,.pj-empty,.tj-prompt,.metric-card,.god-rule-box,.discipline-box,.tj-today-cell,.pj-main-grid > div,.pj-wk.g,.pj-wk.l,.tj-cal2-d.g,.tj-cal2-d.l,.tj-pill,.tj-ico,.tj-chip.active,.tj-histtab.active,.tj-preset.active,.tj-side.active,.tj-view.active,.pj-tabs button.active,.tj-nav-add .pj-plus,.tj-fab-add,.tj-hist-tag){
+[data-skin="pop"] :is(.tj-today,.pj-main,.pj-perf-hero,.pj-empty,.tj-prompt,.metric-card,.god-rule-box,.discipline-box,.tj-today-cell,.pj-main-grid > div,.pj-wk.g,.pj-wk.l,.tj-cal2-d.g,.tj-cal2-d.l,.tj-pill,.tj-ico,.tj-chip.active,.tj-histtab.active,.tj-side.active,.pj-tabs button.active,.tj-nav-add .pj-plus,.tj-fab-add,.tj-hist-tag){
   --ink:#121212; --muted:#3A3832; --section-title:#121212; --profit:#0E7A3D; --loss:#C8261F; --pj-veil:#FFFFFF; --card-bg:#FFFFFF;
   color:#121212;
 }
@@ -64,8 +64,8 @@
 [data-skin="pop"] .tj-bar{border:2px solid #121212;background:#FFFFFF;height:10px;}
 
 /* ── ไอคอนในวงกลม/ป้าย ── */
-[data-skin="pop"] :is(.section-header .icon-wrap,.stat-icon-badge){background:var(--pop-lime)!important;border:2px solid var(--pop-line);border-radius:12px!important;}
-[data-skin="pop"] :is(.section-header .icon-wrap i,.stat-icon-badge i){color:#121212!important;}
+[data-skin="pop"] .section-header .icon-wrap{background:var(--pop-lime);border:2px solid var(--pop-line);border-radius:12px;}
+[data-skin="pop"] .section-header .icon-wrap i{color:#121212;}
 [data-skin="pop"] .tj-ico{border:2px solid #121212;border-radius:12px;background:var(--pop-lime);}
 [data-skin="pop"] .tj-ico-warning{background:var(--pop-sun);}
 [data-skin="pop"] .tj-ico-danger{background:var(--pop-pink);}
@@ -82,8 +82,8 @@
 [data-skin="pop"] .pj-empty-btn{background:#121212;color:var(--pop-lime);box-shadow:4px 4px 0 var(--pop-orange);}
 
 /* ── ชิป / แท็บ ── */
-[data-skin="pop"] :is(.tj-chip,.tj-histtab,.tj-preset,.tj-side,.tj-view,.tj-tf,.tj-accents button,.tj-seg){border:2px solid var(--pop-line)!important;}
-[data-skin="pop"] :is(.tj-chip.active,.tj-histtab.active,.tj-preset.active,.tj-side.active,.tj-view.active,#tj-hist-head .tj-side.active){background:var(--pop-lime)!important;border-color:var(--pop-line)!important;color:#121212!important;box-shadow:3px 3px 0 var(--pop-shadow);}
+[data-skin="pop"] :is(.tj-chip,.tj-histtab,.tj-side,.tj-tf,.tj-accents button,.tj-seg){border:2px solid var(--pop-line)!important;}
+[data-skin="pop"] :is(.tj-chip.active,.tj-histtab.active,.tj-side.active,#tj-hist-head .tj-side.active){background:var(--pop-lime)!important;border-color:var(--pop-line)!important;color:#121212!important;box-shadow:3px 3px 0 var(--pop-shadow);}
 [data-skin="pop"] .pj-tabs{background:var(--card-bg);border:2px solid var(--pop-line);}
 [data-skin="pop"] .pj-tabs button.active{background:#121212!important;color:var(--pop-lime)!important;}
 [data-theme="dark"][data-skin="pop"] .pj-tabs button.active{background:var(--pop-lime)!important;color:#121212!important;}

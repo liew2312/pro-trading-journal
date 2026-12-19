@@ -278,13 +278,9 @@
   });
   $('tj-news-alert-min') && $('tj-news-alert-min').addEventListener('change', ev=>{ st.alertMin = +ev.target.value||15; store.set('tj_news_alert_min', st.alertMin); checkAlerts(); });
   document.addEventListener('tj:rows', ()=>{ if(!st.ccy) renderAll(); else renderList(); });
-  (function hook(){
-    const orig = window.switchTab;
-    if(typeof orig!=='function'){ setTimeout(hook,60); return; }
-    window.switchTab = function(id){ const r = orig.apply(this, arguments); if(id==='news'){ renderAll(); if(!st.updated || Date.now()-st.updated.getTime() > TTL) load(false); } if(id==='add-trade') formWarn(); return r; };
-  })();
+  tjOn('tj:tab', id=>{ if(id==='news'){ renderAll(); if(!st.updated || Date.now()-st.updated.getTime() > TTL) load(false); } if(id==='add-trade') formWarn(); });
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ if(!st.updated || Date.now()-st.updated.getTime() > TTL) load(false); checkAlerts(); renderNext(); } });
-  setInterval(tick, 1000);
+  setInterval(()=>{ if(!document.hidden) tick(); }, 1000);
   setInterval(()=>{ checkAlerts(); renderNext(); }, 20000);
   setInterval(()=>{ load(false); }, TTL);
   window.tjNews = { reload: ()=>load(true), state: st, ccyOfSymbol };

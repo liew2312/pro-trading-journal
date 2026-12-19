@@ -133,12 +133,6 @@
       <div class="small text-muted mt-2" style="font-size:.7rem">บันทึกอารมณ์แล้ว ${tagged} จาก ${trades.length} ไม้ในช่วงที่กรอง · อย่างน้อย ~20 ไม้ต่ออารมณ์ ตัวเลขถึงเริ่มเชื่อถือได้</div>`;
   }
   document.addEventListener('tj:rows', ()=>setTimeout(render, 30));
-  (function hookTab(){
-    const orig = window.switchTab; if(typeof orig!=='function'){ setTimeout(hookTab, 60); return; }
-    window.switchTab = function(id){ const r = orig.apply(this, arguments); if(id==='analytics') setTimeout(render, 60); return r; };
-  })();
-  (function hookDash(){
-    const orig = window.updateDashboardUI; if(typeof orig!=='function'){ setTimeout(hookDash, 60); return; }
-    window.updateDashboardUI = function(){ const r = orig.apply(this, arguments); try{ render(); }catch(e){} return r; };
-  })();
+  tjOn('tj:tab', id=>{ if(id==='analytics') setTimeout(render, 60); });
+  tjOn('tj:metrics', render);
 })();

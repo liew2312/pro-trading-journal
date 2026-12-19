@@ -98,11 +98,8 @@
 
   document.addEventListener('tj:rows', ()=>{ renderHello(); renderDisc(); });
   document.addEventListener('tj:hello', renderHello);
-  (function hookTab(){
-    const orig = window.switchTab;
-    if(typeof orig!=='function'){ setTimeout(hookTab,60); return; }
-    window.switchTab = function(id){ close(); const r = orig.apply(this, arguments); if(id==='dashboard'){ renderHello(); renderDisc(); } return r; };
-  })();
+  tjOn('tj:beforetab', close);
+  tjOn('tj:tab', id=>{ if(id==='dashboard') renderHello(); if(id==='analytics') renderDisc(); });
   renderHello();
   setTimeout(renderHello, 1500);
 })();

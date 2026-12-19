@@ -14,7 +14,6 @@
   --cal-count-bg:#F4F4F5; --cal-count-border:#E7E7EA; --cal-count-color:#71717A;
   --table-th-bg:#F4F4F5; --table-th-border:#E7E7EA; --table-th-color:#3F3F46; --table-td-border:#EDEDF0;
   --stat-list-border:#EFEFF1;
-  --quote-box-bg:#F4F4F5; --quote-box-color:#52525B;
   --confluence-box-bg:#FAFAFA; --confluence-box-border:#E7E7EA;
   --god-rule-bg:#FEF2F2; --god-rule-border:rgba(220,38,38,.22);
   --discipline-box-bg:#F0FDF4; --discipline-box-border:rgba(22,163,74,.25);
@@ -41,7 +40,6 @@
   --cal-count-bg:#1C1C20; --cal-count-border:rgba(255,255,255,.1); --cal-count-color:#A1A1AA;
   --table-th-bg:#1C1C20; --table-th-border:rgba(255,255,255,.1); --table-th-color:#D4D4D8; --table-td-border:rgba(255,255,255,.06);
   --stat-list-border:rgba(255,255,255,.06);
-  --quote-box-bg:#1C1C20; --quote-box-color:#D4D4D8;
   --confluence-box-bg:#1C1C20; --confluence-box-border:rgba(255,255,255,.08);
   --god-rule-bg:rgba(248,113,113,.10); --god-rule-border:rgba(248,113,113,.30);
   --discipline-box-bg:rgba(34,197,94,.10); --discipline-box-border:rgba(34,197,94,.30);
@@ -97,8 +95,6 @@ body:has(#add-trade.active) .tj-fab-add{display:none;}
 /* ── Cards ── */
 .card-stat{background:var(--card-bg)!important;border:1px solid var(--card-border)!important;border-radius:16px!important;box-shadow:var(--card-shadow)!important;transition:transform .2s,box-shadow .2s;}
 .card-stat:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)!important;}
-.stat-icon-badge{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1rem;margin:0 auto 10px;background:rgba(146,28,30,.09)!important;}
-.stat-icon-badge i{color:var(--brand)!important;}
 
 /* ── Metric cards ── */
 .metric-card{border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px solid transparent;transition:transform .2s;}
@@ -117,14 +113,10 @@ body:has(#add-trade.active) .tj-fab-add{display:none;}
 .metric-card.metric-r .metric-value{color:var(--ink)!important;}
 
 /* stat values theme-safe */
-#stat-winrate,#stat-expectancy{color:var(--ink)!important;}
-#stat-pf{color:var(--profit)!important;}
-#stat-mwin,.outcome-pill.mwin div{color:var(--ink)!important;}
+#stat-mwin{color:var(--ink)!important;}
 
-.discipline-ring{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;border:4px solid var(--discipline-ring-border);font-size:1.1rem;background:var(--discipline-ring-bg);}
 
 /* ── Quote (no left accent) ── */
-.quote-box{background:var(--quote-box-bg)!important;border:none!important;padding:14px 18px;border-radius:14px;font-style:italic;color:var(--quote-box-color)!important;margin-bottom:16px;text-align:center;font-weight:500;font-size:.9rem;}
 
 .cal-cell{position:relative;min-height:62px;padding:6px 4px;background:var(--cal-cell-bg);border:1px solid var(--cal-cell-border);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;transition:transform .12s,box-shadow .12s;cursor:pointer;overflow:hidden;}
 .cal-cell:hover{transform:translateY(-1px);box-shadow:var(--card-shadow);}
@@ -149,8 +141,6 @@ body:has(#add-trade.active) .tj-fab-add{display:none;}
 .tj-hist-r{font-size:.68rem;color:var(--muted);font-weight:700;margin-top:1px;}
 .tj-chip{font-size:.78rem;font-weight:700;padding:6px 14px;border-radius:999px;border:1.5px solid var(--card-border);background:var(--card-bg);color:var(--muted);cursor:pointer;font-family:inherit;}
 .tj-chip.active{background:var(--brand);color:#fff;border-color:var(--brand);}
-#history-table-body.f-win .hist-loss,#history-table-body.f-win .hist-zero{display:none;}
-#history-table-body.f-loss .hist-win,#history-table-body.f-loss .hist-zero{display:none;}
 /* ── Funding page ── */
 .tj-fund-sum{display:flex;gap:10px;margin-bottom:18px;}
 .tj-fund-sumcard{flex:1;border-radius:14px;padding:14px;border:1px solid;}
@@ -199,8 +189,7 @@ body:has(#add-trade.active) .tj-fab-add{display:none;}
 .btn-outline-success{border:1.5px solid var(--profit)!important;color:var(--profit)!important;background:transparent!important;}
 .btn-outline-danger{border:1.5px solid var(--loss)!important;color:var(--loss)!important;background:transparent!important;}
 .section-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
-.section-header .icon-wrap{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.95rem;background:rgba(146,28,30,.09)!important;}
-.section-header .icon-wrap i{color:var(--brand)!important;}
+.section-header .icon-wrap{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.95rem;}
 .section-header .title{font-weight:700;color:var(--section-title);font-size:.95rem;margin:0;}
 
 /* ── Bootstrap utility remaps ── */

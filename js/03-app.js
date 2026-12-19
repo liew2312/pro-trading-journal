@@ -1,46 +1,28 @@
 let globalTradeHistory = []; let equityChartInstance = null; 
 
-const quotes = [
-  "วินัย คือสะพานเชื่อมระหว่างเป้าหมายกับความสำเร็จ",
-  "ตลาดไม่ได้สนใจว่าคุณจะรู้สึกอย่างไร ทำตามแผนของคุณก็พอ",
-  "เทรดเดอร์ที่เก่งที่สุด คือคนที่จัดการความเสี่ยงได้ดีที่สุด",
-  "กำไรน้อยๆ แต่สม่ำเสมอ ดีกว่ากำไรก้อนโตแต่ต้องล้างพอร์ต",
-  "อย่าพยายามเอาชนะตลาด แต่จงไหลไปตามสิ่งที่ตลาดทำ",
-  "Cut your losses short and let your profits run."
-];
-
-document.addEventListener("DOMContentLoaded", function() { 
-  document.getElementById('daily-quote').innerText = `"${quotes[Math.floor(Math.random() * quotes.length)]}"`;
-  
-  // ตั้งค่าเริ่มต้นของตัวกรองให้เป็น "วันนี้", "สัปดาห์นี้", "เดือนนี้"
-  const today = new Date();
-  const yyyy = today.getFullYear();
-  const mm = String(today.getMonth() + 1).padStart(2, '0');
-  const dd = String(today.getDate()).padStart(2, '0');
-  
-  document.getElementById('history-filter-day').value = `${yyyy}-${mm}-${dd}`;
-  document.getElementById('history-filter-month').value = `${yyyy}-${mm}`;
-  // ตั้งค่า filter เดือนปัจจุบันใน dashboard
-  document.getElementById('filter-month').value = String(today.getMonth() + 1);
-  
-  // คำนวณ Week ปัจจุบัน (ISO Week)
-  let dObj = new Date(Date.UTC(yyyy, today.getMonth(), today.getDate()));
-  dObj.setUTCDate(dObj.getUTCDate() + 4 - (dObj.getUTCDay()||7));
-  let yearStart = new Date(Date.UTC(dObj.getUTCFullYear(),0,1));
-  let weekNo = Math.ceil(( ( (dObj - yearStart) / 86400000) + 1)/7);
-  document.getElementById('history-filter-week').value = `${yyyy}-W${String(weekNo).padStart(2, '0')}`;
-  
-  loadAllData(); 
+document.addEventListener("DOMContentLoaded", function() {
+  loadAllData();   // เดือน/ปีเริ่มต้น = เดือนปัจจุบัน (ตั้งใน 07-filters.js)
 });
 
+// ── เหตุการณ์กลาง (v72): ไฟล์อื่นฟัง event แทนการห่อฟังก์ชันซ้อนกันหลายชั้น ──
+//   tj:beforetab / tj:tab   (detail = id หน้า)  — ก่อน/หลังสลับหน้า
+//   tj:metrics             (detail = ข้อมูลสรุป) — หลังวาดตัวเลขหลักของหน้าภาพรวม/สถิติ
+function tjEmit(name, detail){ try{ document.dispatchEvent(new CustomEvent(name, { detail })); }catch(e){ console.error(name, e); } }
+window.tjOn = function(name, fn){ document.addEventListener(name, e => { try{ fn(e.detail); }catch(err){ console.error(name, err); } }); };
+
 function switchTab(tabId) {
+  tjEmit('tj:beforetab', tabId);
   document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
   // remove active from all nav buttons (icon-btn and app-icon)
   document.querySelectorAll('.nav-icon-btn.nav-link, .nav-app-icon.nav-link').forEach(el => el.classList.remove('active'));
   // activate matching buttons
   document.querySelectorAll(`[onclick="switchTab('${tabId}')"]`).forEach(el => el.classList.add('active'));
   document.getElementById(tabId).classList.add('active');
+  tjEmit('tj:tab', tabId);
 }
+
+let _dashSeq = 0, _histSeq = 0;
+const apiError = name => err => { console.error('[' + name + ']', err); alert("เกิดข้อผิดพลาด: " + (err.message || err)); };
 
 function loadAllData() {
   const filterMonth = document.getElementById('filter-month').value;
@@ -48,85 +30,65 @@ function loadAllData() {
   
   const monthNames = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
   let headerText = "สรุปการเทรด (Trading Report) - ";
-  if (filterMonth === "all") headerText += "สรุปรายปี " + (filterYear === "all" ? "ทั้งหมด" : filterYear);
+  const rs = document.getElementById('tj-range');
+  if (rs && rs.value !== 'month') headerText += rs.options[rs.selectedIndex].text;
+  else if (filterMonth === "all") headerText += "สรุปรายปี " + (filterYear === "all" ? "ทั้งหมด" : filterYear);
   else headerText += monthNames[parseInt(filterMonth)-1] + " " + (filterYear === "all" ? "ทั้งหมด" : filterYear);
   document.getElementById('print-header-title').innerText = headerText;
 
-  google.script.run.withSuccessHandler(updateDashboardUI).getDashboardMetrics(filterMonth, filterYear);
-  loadHistoryData();
-}
-
-// ฟังก์ชันสลับการแสดงผลของช่อง Input ค้นหา
-function toggleHistoryFilterInput() {
-  let type = document.getElementById('history-filter-type').value;
-  document.getElementById('history-filter-day').classList.add('d-none');
-  document.getElementById('history-filter-week').classList.add('d-none');
-  document.getElementById('history-filter-month').classList.add('d-none');
-  
-  if(type === 'day') document.getElementById('history-filter-day').classList.remove('d-none');
-  else if(type === 'week') document.getElementById('history-filter-week').classList.remove('d-none');
-  else if(type === 'month') document.getElementById('history-filter-month').classList.remove('d-none');
-  
+  const seq = ++_dashSeq;   // เปลี่ยนตัวกรองรัวๆ → ใช้ผลของครั้งล่าสุดเท่านั้น
+  window.api.getDashboardMetrics(filterMonth, filterYear)
+    .then(d => { if (seq === _dashSeq) updateDashboardUI(d); })
+    .catch(apiError('getDashboardMetrics'));
   loadHistoryData();
 }
 
 function loadHistoryData() {
-  let type = document.getElementById('history-filter-type').value;
-  let val = "";
-  if(type === 'day') val = document.getElementById('history-filter-day').value;
-  else if(type === 'week') val = document.getElementById('history-filter-week').value;
-  else if(type === 'month') val = document.getElementById('history-filter-month').value;
-
   document.getElementById('history-table-body').innerHTML = `<tr><td colspan="3" class="text-center py-5 text-muted fw-bold"><i class="fa-solid fa-spinner fa-spin fs-4 mb-2 d-block"></i> กำลังโหลดประวัติ...</td></tr>`;
   document.getElementById('history-summary-footer').style.setProperty('display', 'none', 'important'); // ซ่อนแถบสรุประหว่างโหลด
-  
-  // ส่ง Object ไปให้ Code.gs แทน string เปล่าๆ
-  google.script.run.withSuccessHandler(updateHistoryUI).getTradeHistory({type: type, value: val});
+  const seq = ++_histSeq;
+  window.api.getTradeHistory()
+    .then(h => { if (seq === _histSeq) updateHistoryUI(h); })
+    .catch(apiError('getTradeHistory'));
 }
 
 function updateDashboardUI(data) {
-  document.getElementById('stat-balance').innerText = "$" + data.balance; 
-  document.getElementById('stat-deposit').innerText = "$" + data.totalDeposit;
-  document.getElementById('stat-withdraw').innerText = "$" + data.totalWithdraw;
-  document.getElementById('stat-trades').innerText = data.trades;
-  
-  document.getElementById('stat-winrate').innerText = data.winRate + '%';
-  document.getElementById('stat-expectancy').innerText = data.expectancy;
-  document.getElementById('stat-pf').innerText = data.profitFactor;
-  
-  document.getElementById('stat-avg-mae').innerText = data.avgMae;
-  document.getElementById('stat-avg-mfe').innerText = data.avgMfe;
-  document.getElementById('stat-avg-r').innerText = data.avgR + "R";
-  
-  document.getElementById('stat-tp').innerText = data.outcomeStats.tp + '%';
-  document.getElementById('stat-sl').innerText = data.outcomeStats.sl + '%';
-  document.getElementById('stat-be').innerText = data.outcomeStats.be + '%';
-  document.getElementById('stat-mwin').innerText = data.outcomeStats.mWin + '%';
-  document.getElementById('stat-mloss').innerText = data.outcomeStats.mLoss + '%';
+  window._lastMetrics = data;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+  set('stat-balance', "$" + data.balance);
+  set('stat-deposit', "$" + data.totalDeposit);
+  set('stat-withdraw', "$" + data.totalWithdraw);
+  set('stat-trades', data.trades);
 
-  let dScore = data.disciplineScore;
-  let dRing = document.getElementById('stat-discipline');
-  dRing.innerText = dScore;
-  if(dScore >= 80) { dRing.style.borderColor = "#2F7A4F"; dRing.style.color = "#2F7A4F"; }
-  else if(dScore >= 50) { dRing.style.borderColor = "#B5791A"; dRing.style.color = "#B5791A"; }
-  else { dRing.style.borderColor = "#B93033"; dRing.style.color = "#B93033"; }
+  set('stat-avg-mae', data.avgMae);
+  set('stat-avg-mfe', data.avgMfe);
+  set('stat-avg-r', data.avgR + "R");
+
+  set('stat-tp', data.outcomeStats.tp + '%');
+  set('stat-sl', data.outcomeStats.sl + '%');
+  set('stat-be', data.outcomeStats.be + '%');
+  set('stat-mwin', data.outcomeStats.mWin + '%');
+  set('stat-mloss', data.outcomeStats.mLoss + '%');
 
   const pnlEl = document.getElementById('stat-pnl');
   pnlEl.innerText = (data.totalPnl >= 0 ? "+$" : "-$") + Math.abs(data.totalPnl);
-  pnlEl.style.color = data.totalPnl >= 0 ? 'var(--profit)' : 'var(--loss)'; 
-  
-  let insightHtml = "";
-  data.aiInsights.forEach(i => {
-     let bgClass = i.type === 'danger' ? 'rgba(239, 68, 68, 0.08)' : (i.type==='warning'?'rgba(245, 158, 11, 0.08)':'rgba(16, 185, 129, 0.08)');
-     let borderClass = i.type === 'danger' ? '#B93033' : (i.type==='warning'?'#B5791A':'#2F7A4F');
-     insightHtml += `<div class="p-3 rounded-3 d-flex align-items-start shadow-sm" style="background: ${bgClass}; border-left: 5px solid ${borderClass};">${/^fa-/.test(i.icon) ? `<span class="tj-ico tj-ico-${i.type} me-3"><i class="fa-solid ${i.icon}"></i></span>` : `<div class="me-3 fs-5">${i.icon}</div>`}<div class="text-dark lh-base fw-medium" style="font-size:0.95rem;">${i.text}</div></div>`;
-  });
-  document.getElementById('ai-insights-container').innerHTML = insightHtml;
+  pnlEl.style.color = data.totalPnl >= 0 ? 'var(--profit)' : 'var(--loss)';
+
+  // ข้อสังเกต: โชว์การ์ดเฉพาะเมื่อมีเรื่องให้ดูจริง (ไม่โชว์ข้อความ "ข้อมูลยังไม่พอ")
+  const tone = { danger: ['rgba(239,68,68,.08)', '#B93033'], warning: ['rgba(245,158,11,.08)', '#B5791A'] };
+  const real = (data.aiInsights || []).filter(i => !/อย่างน้อย \d+ ออเดอร์/.test(i.text));
+  document.getElementById('ai-insights-container').innerHTML = real.map(i => {
+    const [bg, bd] = tone[i.type] || ['rgba(16,185,129,.08)', '#2F7A4F'];
+    const ico = /^fa-/.test(i.icon) ? `<span class="tj-ico tj-ico-${i.type} me-3"><i class="fa-solid ${i.icon}"></i></span>` : `<div class="me-3 fs-5">${i.icon}</div>`;
+    return `<div class="tj-insight" style="background:${bg};border-left-color:${bd}">${ico}<div>${i.text}</div></div>`;
+  }).join('');
+  const insCard = document.getElementById('tj-insights-card');
+  if (insCard) insCard.hidden = !real.length;
 
   renderStatsList('pair-stats-container', data.pairStats);
   renderStatsList('setup-stats-container', data.setupStats);
-  renderStatsList('session-stats-container', data.sessionStats);
   renderEquityChart(data.equityLabels, data.equityData);
+  tjEmit('tj:metrics', data);
 }
 
 function renderEquityChart(labels, dataPoints) {
@@ -474,7 +436,8 @@ window.showTradeModal = function(trade) {
     setBtn('modalBtnBefore', trade.chartBefore); setBtn('modalBtnAfter', trade.chartAfter);
     const hb = document.getElementById('modalBtnHtf'); if (hb) { setBtn('modalBtnHtf', trade.chartHtf); hb.style.display = trade.chartHtf ? '' : 'none'; }
   }
-  new bootstrap.Modal(document.getElementById('tradeModal')).show();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('tradeModal')).show();
+  tjEmit('tj:modal', trade);
 }
 
 // ── Auto-calculate RR ratio ─────────────────────────────────

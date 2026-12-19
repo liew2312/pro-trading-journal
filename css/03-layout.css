@@ -4,11 +4,7 @@ body{font-size:14px;}
 .card-stat{border-radius:16px!important;}
 .card-stat:hover,.metric-card:hover,.cal-cell:hover{transform:none;}
 .card-stat:hover{box-shadow:var(--card-shadow)!important;}
-.section-header .icon-wrap{background:var(--panel)!important;}
-.section-header .icon-wrap i{color:var(--ink)!important;}
-.stat-icon-badge{background:var(--panel)!important;} .stat-icon-badge i{color:var(--ink)!important;}
-.quote-box{font-size:.85rem;}
-.tj-nav-fab,.tj-fab-add{background:var(--brand)!important;}
+.tj-fab-add{background:var(--brand)!important;}
 .tj-brand-mark{box-shadow:none!important;border-radius:10px!important;border:1px solid var(--border);}
 [data-theme="dark"] #stat-pnl{text-shadow:none;}
 @media print{ .tj-sidebar{display:none!important;} body{padding-left:0!important;} }

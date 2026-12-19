@@ -496,15 +496,8 @@
 
     // ── (ใหม่) global cross-filter: preset วันที่ / symbol / setup / side ──
     const gf = window._globalFilter || null;
-    let dateCutoff = null;
-    if (gf && gf.preset && gf.preset !== "all") {
-      const now = new Date();
-      if (gf.preset === "ytd") dateCutoff = new Date(now.getFullYear(), 0, 1);
-      else {
-        const days = { "7d":7, "30d":30, "90d":90, "1y":365 }[gf.preset];
-        if (days) { dateCutoff = new Date(now); dateCutoff.setDate(dateCutoff.getDate() - days); }
-      }
-    }
+    const dateCutoff = gf ? presetCutoff(gf.preset) : null;
+    const dateEnd = gf ? presetEnd(gf.preset) : null;
 
     for (const r of rows) {
       const rawDate = new Date(r.created_at);
@@ -531,6 +524,7 @@
       // global cross-filter
       if (gf) {
         if (dateCutoff && rawDate < dateCutoff) isMatch = false;
+        if (dateEnd && rawDate >= dateEnd) isMatch = false;
         if (type === "Buy" || type === "Sell") {
           if (gf.symbols && gf.symbols.length && !gf.symbols.includes(symbol)) isMatch = false;
           if (gf.setups && gf.setups.length && !gf.setups.includes(String(r.setup || "").trim())) isMatch = false;
@@ -761,13 +755,34 @@
     };
   }
 
+  /* ---------- ช่วงเวลาแบบย้อนหลัง (ใช้ร่วมทุกหน้า) ---------- */
+  // คืนวันเริ่มของช่วง หรือ null = ไม่จำกัด  ·  today = ตั้งแต่ 00:00 วันนี้ · week = ตั้งแต่วันจันทร์
+  function presetCutoff(p) {
+    if (!p || p === "all") return null;
+    const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (p === "today") return d0;
+    if (p === "day") { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((window._globalFilter || {}).day || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; }
+    if (p === "week") { d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7)); return d0; }
+    if (p === "ytd") return new Date(now.getFullYear(), 0, 1);
+    const days = { "7d": 7, "30d": 30, "90d": 90, "1y": 365 }[p];
+    if (!days) return null;
+    const c = new Date(now); c.setDate(c.getDate() - days); return c;
+  }
+  // วันสิ้นสุดของช่วง (มีเฉพาะการดูทีละวัน จากการกดวันในปฏิทิน)
+  function presetEnd(p) { const s = p === "day" ? presetCutoff(p) : null; if (!s) return null; s.setDate(s.getDate() + 1); return s; }
+  window.tjPresetCutoff = presetCutoff;
+  window.tjPresetEnd = presetEnd;
+
   /* ---------- getTradeHistory ---------- */
   async function getTradeHistory(filterObj) {
     const rows = await fetchAllRows();
     if (!rows.length) return [];
 
-    const fType = filterObj ? filterObj.type  : "all";
-    const fVal  = filterObj ? filterObj.value : "";
+    // ช่วงเวลาเดียวกับหน้าภาพรวม/สถิติ (ตัวเลือกช่วงเวลาชุดเดียว)
+    const fm = (document.getElementById("filter-month") || {}).value || "all";
+    const fy = (document.getElementById("filter-year") || {}).value || "all";
+    const cutoff = presetCutoff((window._globalFilter || {}).preset);
+    const cutEnd = presetEnd((window._globalFilter || {}).preset);
 
     // เรียงจากใหม่ไปเก่าสำหรับการแสดงผล
     const sorted = rows.slice().reverse();
@@ -780,24 +795,10 @@
       const m = dateObj.getMonth() + 1;
       const d = dateObj.getDate();
 
-      let isMatch = true;
-      if (fType !== "all" && fVal) {
-        if (fType === "day") {
-          const dateStr = y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
-          if (dateStr !== fVal) isMatch = false;
-        } else if (fType === "month") {
-          const monthStr = y + "-" + String(m).padStart(2, "0");
-          if (monthStr !== fVal) isMatch = false;
-        } else if (fType === "week") {
-          const dObj = new Date(Date.UTC(y, dateObj.getMonth(), d));
-          dObj.setUTCDate(dObj.getUTCDate() + 4 - (dObj.getUTCDay() || 7));
-          const yearStart = new Date(Date.UTC(dObj.getUTCFullYear(), 0, 1));
-          const weekNo = Math.ceil((((dObj - yearStart) / 86400000) + 1) / 7);
-          const weekStr = dObj.getUTCFullYear() + "-W" + String(weekNo).padStart(2, "0");
-          if (weekStr !== fVal) isMatch = false;
-        }
-      }
-      if (!isMatch) continue;
+      if (fm !== "all" && m != fm) continue;
+      if (fy !== "all" && y != fy) continue;
+      if (cutoff && dateObj < cutoff) continue;
+      if (cutEnd && dateObj >= cutEnd) continue;
 
       const formattedDate = ("0" + d).slice(-2) + "/" + ("0" + m).slice(-2)
                           + " " + ("0" + dateObj.getHours()).slice(-2) + ":" + ("0" + dateObj.getMinutes()).slice(-2);
@@ -839,7 +840,7 @@
     return history;
   }
 
-  /* ---------- export api + เลียนแบบ google.script.run ---------- */
+  /* ---------- export api ---------- */
   /* ---------- deleteTrade: ลบรายการเดียว ---------- */
   async function deleteTrade(id) {
     if (id === undefined || id === null || id === "") throw new Error("ไม่พบรหัสรายการ");
@@ -918,30 +919,5 @@
 
   window.api = { uploadImage: uploadImageBlob, saveTradeData, updateTradeData, saveFundingData, getDashboardMetrics, getTradeHistory, getAllRows: fetchAllRows, deleteTrade, insertRows, updateRow, deleteMany };
 
-  // Polyfill: ทำให้โค้ดเดิมที่เรียก google.script.run.xxx ใช้งานได้ทันที
-  function makeRunner() {
-    let onSuccess = null, onFailure = null;
-    const runner = {
-      withSuccessHandler(fn) { onSuccess = fn; return runner; },
-      withFailureHandler(fn) { onFailure = fn; return runner; }
-    };
-    // wrap ทุก method ของ window.api ให้รองรับ pattern เดิม
-    for (const key of Object.keys(window.api)) {
-      runner[key] = function (...args) {
-        window.api[key](...args)
-          .then(res => { if (onSuccess) onSuccess(res); })
-          .catch(err => {
-            console.error(`[${key}] error:`, err);
-            if (onFailure) onFailure(err); else alert("เกิดข้อผิดพลาด: " + (err.message || err));
-          });
-        return runner;
-      };
-    }
-    return runner;
-  }
-  window.google = window.google || {};
-  Object.defineProperty(window.google, "script", {
-    get() { return { run: makeRunner() }; }
-  });
 })();
 

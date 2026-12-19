@@ -126,8 +126,26 @@
     draw(); document.addEventListener('tj:rows', draw);
   })();
 
+  // ══════════ v72: แบบเต็ม → ช่องละเอียดพับเก็บไว้ (กดเปิดได้ จำค่าไว้ในเครื่อง) ══════════
+  //   TF · สภาวะตลาด/ความมั่นใจ · Confluence · อารมณ์ · คำถาม TP/SL · MAE/MFE · ภาพ HTF
+  [ $('tj-tf-row'), F('marketContext') && F('marketContext').closest('.row'), form.querySelector('.confluence-box'),
+    $('tj-q-row'), form.querySelector('.tj-maemfe-more'), form.querySelector('.tj-up-htf') ].forEach(el=>{ if(el) el.classList.add('tj-more'); });
+  const moreBtn = document.createElement('button');
+  moreBtn.type = 'button'; moreBtn.className = 'tj-more-toggle'; moreBtn.id = 'tj-more-toggle';
+  const noteEl = $('tj-quick-note'); (noteEl || form).insertAdjacentElement(noteEl ? 'afterend' : 'beforebegin', moreBtn);
+  let showMore = ls.get('tj_form_more', false);
+  function applyMore(){
+    form.classList.toggle('tj-lite', !showMore);
+    moreBtn.innerHTML = showMore ? '<i class="fa-solid fa-chevron-up"></i> ซ่อนช่องละเอียด'
+      : '<i class="fa-solid fa-chevron-down"></i> แสดงช่องละเอียด <small>TF · Confluence · อารมณ์ · MAE/MFE · ภาพ HTF</small>';
+  }
+  moreBtn.addEventListener('click', ()=>{ showMore = !showMore; ls.set('tj_form_more', showMore); applyMore(); });
+  window.tjFormShowMore = function(){ if(!showMore){ showMore = true; applyMore(); } };
+  applyMore();
+
   function applyMode(){
     const quick = mode==='quick';
+    moreBtn.style.display = mode==='full' ? '' : 'none';
     form.classList.toggle('tj-quick', quick);
     document.querySelectorAll('#tj-form-mode button').forEach(b=>b.classList.toggle('active', b.dataset.m===mode));
     const note = $('tj-quick-note'); if(note) note.style.display = quick ? '' : 'none';
@@ -149,7 +167,7 @@
     form.reset();
     setTimeout(()=>{
       editing = { id: r.id, wasQuick: r.emotion==='QUICK' };
-      mode = 'full';
+      mode = 'full'; window.tjFormShowMore();
       const d = new Date(r.created_at);
       setVal('tradeDate', d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()));
       setVal('entryTime', r.entry_time || (pad(d.getHours())+':'+pad(d.getMinutes())));
@@ -192,16 +210,10 @@
   window.tjIsEditing = () => editing ? editing.id : null;
 
   // ปุ่มแก้ไขในหน้าต่างรายละเอียด
-  (function hookModal(){
-    const orig = window.showTradeModal;
-    if(typeof orig!=='function'){ setTimeout(hookModal,60); return; }
-    window.showTradeModal = function(trade){
-      const r = orig.apply(this, arguments);
-      const b = $('tj-edit-btn');
-      if(b){ const isFund = trade && (trade.type==='Deposit' || trade.type==='Withdraw'); b.style.display = (trade && trade.id!=null && !isFund) ? '' : 'none'; b.dataset.id = trade && trade.id; }
-      return r;
-    };
-  })();
+  tjOn('tj:modal', function(trade){
+    const b = $('tj-edit-btn');
+    if(b){ const isFund = trade && (trade.type==='Deposit' || trade.type==='Withdraw'); b.style.display = (trade && trade.id!=null && !isFund) ? '' : 'none'; b.dataset.id = trade && trade.id; }
+  });
   $('tj-edit-btn') && $('tj-edit-btn').addEventListener('click', ()=>{
     const id = $('tj-edit-btn').dataset.id;
     const m = bootstrap.Modal.getInstance($('tradeModal')); if(m) m.hide();
@@ -269,10 +281,6 @@
   renderPending();
 
   // ออกจากหน้าฟอร์มระหว่างแก้ไข → ยกเลิกโหมดแก้ไข
-  (function hookTab(){
-    const orig = window.switchTab;
-    if(typeof orig!=='function'){ setTimeout(hookTab,60); return; }
-    window.switchTab = function(id){ if(editing && id!=='add-trade' && id!=='chart'){ cancelEdit(); } return orig.apply(this, arguments); };
-  })();
+  tjOn('tj:beforetab', id=>{ if(editing && id!=='add-trade' && id!=='chart') cancelEdit(); });
 })();
 

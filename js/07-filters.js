@@ -8,12 +8,6 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // ── helpers ──
-  function money(n){ n = Number(n)||0; const s = n<0?'-':(n>0?'+':''); return s+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-  function moneyPlain(n){ n = Number(n)||0; return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-  function glyph(n){ return n>0?'▲':(n<0?'▼':'–'); }
-  function toneClass(n){ return n>0?'text-gain':(n<0?'text-loss':''); }
-  function fmtHold(mins){ if(mins==null) return '-'; if(mins<60) return mins+' นาที'; const h=Math.floor(mins/60), m=mins%60; return h+' ชม'+(m?(' '+m+'น'):''); }
-  function fmtDayKey(k){ if(!k) return '-'; const p=k.split('-'); return p.length===3 ? (p[2]+'/'+p[1]) : k; }
 
   function countUp(el, to, fmt){
     if(!el) return;
@@ -25,23 +19,6 @@
       el.textContent = fmt(from+(to-from)*e);
       if(p<1) requestAnimationFrame(step);
     })(performance.now());
-  }
-
-  // ── Advanced stat cards ──
-  function renderAdvancedStats(d){
-    const set = (id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
-    const mddAbs = Number(d.maxDrawdownAbs)||0;
-    set('adv-mdd', mddAbs>0 ? ('-'+moneyPlain(mddAbs)) : '$0.00');
-    set('adv-mdd-pct', '-'+(d.maxDrawdownPct||'0.0')+'%');
-    set('adv-payoff', (d.payoffRatio||'0')+'x');
-    set('adv-winloss', '+'+moneyPlain(d.avgWin)+' / -'+moneyPlain(d.avgLoss));
-    set('adv-streak', (d.longestWinStreak||0)+'W / '+(d.longestLossStreak||0)+'L');
-    set('adv-largewin', '+'+moneyPlain(d.largestWin));
-    set('adv-largeloss', '-'+moneyPlain(Math.abs(Number(d.largestLoss)||0)));
-    set('adv-hold', fmtHold(d.avgHoldMin));
-    const bd=d.bestDay||{pnl:0,key:''}, wd=d.worstDay||{pnl:0,key:''};
-    set('adv-bestday', (bd.pnl>0?'+':'')+moneyPlain(bd.pnl)+(bd.key?(' · '+fmtDayKey(bd.key)):''));
-    set('adv-worstday', (wd.pnl<0?'-':'')+moneyPlain(Math.abs(wd.pnl))+(wd.key?(' · '+fmtDayKey(wd.key)):''));
   }
 
   // ── Analytics: charts ──
@@ -60,17 +37,7 @@
       options:baseOpts({scales:{x:{grid:{display:false},ticks:{color:AXIS,font:{size:10}}},y:{grid:{color:GRID},ticks:{color:AXIS,precision:0}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+' ไม้'}}}})});
   }
 
-  function renderTagBoards(d){
-    const list=d.behaviorList||[];
-    const best=list.filter(x=>x.pnl>0).slice(0,6);
-    const worst=list.filter(x=>x.pnl<0).slice(-6).reverse();
-    const row=x=>'<div class="tj-tagrow"><div><div class="tj-tagname">'+x.key+'</div><div class="tj-tagmeta">'+x.trades+' ไม้ · '+x.winRate+'% win</div></div><div class="tj-tagpnl '+toneClass(x.pnl)+'">'+glyph(x.pnl)+' '+money(x.pnl)+'</div></div>';
-    const be=document.getElementById('tag-best'), we=document.getElementById('tag-worst');
-    if(be) be.innerHTML = best.length? best.map(row).join('') : '<div class="text-muted small text-center py-3 fw-bold">ยังไม่มีข้อมูลพอ</div>';
-    if(we) we.innerHTML = worst.length? worst.map(row).join('') : '<div class="text-muted small text-center py-3 fw-bold"><i class="fa-regular fa-circle-check me-1"></i>ไม่มีพฤติกรรมขาดทุนเด่น</div>';
-  }
-
-  function renderAnalytics(d){ try{ renderRDist(d); renderTagBoards(d); }catch(e){ console.error('analytics render',e); } }
+  function renderAnalytics(d){ try{ renderRDist(d); }catch(e){ console.error('analytics render',e); } }
 
   // ── Filter menus (symbol / setup) ──
   function populateFilterMenus(d){
@@ -99,8 +66,6 @@
   function updateChips(){
     const host=document.getElementById('tj-active-chips'); if(!host) return;
     const gf=window._globalFilter; const chips=[];
-    const presetLbl={'7d':'7 วัน','30d':'30 วัน','90d':'90 วัน','ytd':'YTD','1y':'1 ปี'};
-    if(gf.preset!=='all') chips.push(chip('ช่วง: '+presetLbl[gf.preset],'preset'));
     if(gf.side!=='all') chips.push(chip(gf.side==='long'?'Long':'Short','side'));
     gf.symbols.forEach(s=> chips.push(chip(s,'symbol:'+s)));
     gf.setups.forEach(s=> chips.push(chip(s,'setup:'+s)));
@@ -109,28 +74,20 @@
   function chip(label,token){ return '<span class="tj-fchip">'+label+' <button onclick="_removeFilter(\''+token+'\')">&times;</button></span>'; }
   window._removeFilter=function(token){
     const gf=window._globalFilter;
-    if(token==='preset'){ gf.preset='all'; setActive('tj-presets','[data-preset="all"]'); }
-    else if(token==='side'){ gf.side='all'; setActive('tj-side','[data-side="all"]'); }
+    if(token==='side'){ gf.side='all'; setActive('tj-side','[data-side="all"]'); }
     else if(token.indexOf('symbol:')===0){ gf.symbols=gf.symbols.filter(x=>x!==token.slice(7)); }
     else if(token.indexOf('setup:')===0){ gf.setups=gf.setups.filter(x=>x!==token.slice(6)); }
     populateFilterMenus(window._lastMetrics||{}); updateChips(); if(typeof loadAllData==='function') loadAllData();
   };
   window._clearAllFilters=function(){
-    window._globalFilter={preset:'all',symbols:[],setups:[],side:'all'};
-    setActive('tj-presets','[data-preset="all"]'); setActive('tj-side','[data-side="all"]');
+    window._globalFilter=Object.assign(window._globalFilter,{symbols:[],setups:[],side:'all'});   // ช่วงเวลาคงเดิม
+    setActive('tj-side','[data-side="all"]');
     populateFilterMenus(window._lastMetrics||{}); updateChips(); if(typeof loadAllData==='function') loadAllData();
   };
   function setActive(groupId, sel){ const g=document.getElementById(groupId); if(!g) return; g.querySelectorAll('button').forEach(b=>b.classList.remove('active')); const t=g.querySelector(sel); if(t) t.classList.add('active'); }
 
   // ── Wire filter bar controls ──
   function wireControls(){
-    const presets=document.getElementById('tj-presets');
-    if(presets) presets.querySelectorAll('.tj-preset').forEach(btn=> btn.addEventListener('click',()=>{
-      window._globalFilter.preset=btn.dataset.preset;
-      presets.querySelectorAll('.tj-preset').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
-      if(btn.dataset.preset!=='all'){ const fm=document.getElementById('filter-month'), fy=document.getElementById('filter-year'); if(fm) fm.value='all'; if(fy) fy.value='all'; }
-      updateChips(); if(typeof loadAllData==='function') loadAllData();
-    }));
     const side=document.getElementById('tj-side');
     if(side) side.querySelectorAll('.tj-side').forEach(btn=> btn.addEventListener('click',()=>{
       window._globalFilter.side=btn.dataset.side;
@@ -144,15 +101,56 @@
     });
   }
 
+  // ── ตัวเลือกช่วงเวลาชุดเดียว (v72) ใช้ร่วมกันทุกหน้า: ภาพรวม · สถิติ · ประวัติ ──
+  //   tj-range = today | week | month (เลือกเดือน/ปี) | 30d | 90d | all | day (มาจากการกดวันในปฏิทิน)
+  //   filter-month / filter-year ยังเป็นตัวเก็บค่าเดือน/ปีให้โค้ดส่วนอื่นอ่านเหมือนเดิม
+  const $r = id => document.getElementById(id);
+  function fillYears(rows){
+    const ys = $r('filter-year'); if(!ys) return;
+    const cur = new Date().getFullYear(), set = new Set([cur]);
+    (rows||[]).forEach(r=>{ const y = new Date(r.created_at).getFullYear(); if(y>2000 && y<=cur+1) set.add(y); });
+    const want = ys.value || String(cur);
+    const list = [...set].sort((a,b)=>b-a);
+    const html = list.map(y=>'<option value="'+y+'">'+y+'</option>').join('') + '<option value="all">ทุกปี</option>';
+    if(ys.innerHTML !== html){ ys.innerHTML = html; ys.value = [...ys.options].some(o=>o.value===want) ? want : String(cur); }
+  }
+  function syncRange(){
+    const mode = ($r('tj-range')||{}).value || 'month', isMonth = mode==='month';
+    ['filter-month','filter-year'].forEach(id=>{ const el=$r(id); if(el) el.hidden = !isMonth; });
+    const p = $r('tj-period'); if(p) p.dataset.mode = mode;
+  }
+  function dayLabel(k){ const p = String(k).split('-'); return 'วันที่ '+(+p[2])+'/'+(+p[1])+'/'+p[0]; }
+  window.tjSetRange = function(mode, day){
+    const rs = $r('tj-range'); if(!rs) return;
+    let dopt = rs.querySelector('option[value="day"]');
+    if(mode==='day'){
+      if(!dopt){ dopt = document.createElement('option'); dopt.value='day'; rs.insertBefore(dopt, rs.firstChild); }
+      dopt.textContent = dayLabel(day); window._globalFilter.day = day;
+    } else if(dopt) dopt.remove();
+    rs.value = mode;
+    window._globalFilter.preset = mode==='month' ? 'all' : mode;
+    if(mode!=='month'){ $r('filter-month').value='all'; $r('filter-year').value='all'; }
+    else if($r('filter-year').value==='all' && $r('filter-month').value!=='all') $r('filter-year').value=String(new Date().getFullYear());
+    syncRange(); if(typeof loadAllData==='function') loadAllData();
+  };
+  function wireRange(){
+    const rs=$r('tj-range'), fm=$r('filter-month'), fy=$r('filter-year'); if(!rs||!fm||!fy) return;
+    fillYears([]);
+    const now = new Date(); fm.value = String(now.getMonth()+1); fy.value = String(now.getFullYear());
+    rs.addEventListener('change', ()=>{
+      if(rs.value==='month'){ fm.value = String(new Date().getMonth()+1); fy.value = String(new Date().getFullYear()); }
+      window.tjSetRange(rs.value, window._globalFilter.day);
+    });
+    fm.addEventListener('change', ()=>{ if(fm.value!=='all' && fy.value==='all') fy.value=String(new Date().getFullYear()); loadAllData(); });
+    fy.addEventListener('change', ()=>loadAllData());
+    document.addEventListener('tj:rows', ()=>fillYears(window._tjRows));
+    syncRange();
+  }
+
   // ── Hook into updateDashboardUI ──
   function install(){
-    const orig = window.updateDashboardUI;
-    if(typeof orig!=='function'){ setTimeout(install,60); return; }
-    window.updateDashboardUI = function(data){
-      window._lastMetrics = data;
-      orig(data);
+    tjOn('tj:metrics', function(data){
       try{
-        renderAdvancedStats(data);
         renderAnalytics(data);
         populateFilterMenus(data);
         const pnlEl=document.getElementById('stat-pnl');
@@ -161,22 +159,18 @@
           countUp(pnlEl, tp, v=> (v>=0?'+$':'-$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
         }
       }catch(e){ console.error('ext dashboard',e); }
-    };
+    });
   }
 
   // เมื่อสลับมาแท็บ "วิเคราะห์" ให้วาดกราฟใหม่ (canvas ที่ถูกซ่อนตอนวาดครั้งแรกจะมีขนาด 0)
   function hookSwitchTab(){
-    const orig = window.switchTab;
-    if(typeof orig!=='function'){ setTimeout(hookSwitchTab,60); return; }
-    window.switchTab = function(id){
-      orig(id);
-      if(id==='analytics' && window._lastMetrics){ setTimeout(()=>{ try{ renderAnalytics(window._lastMetrics); }catch(e){} }, 40); }
-    };
+    tjOn('tj:tab', id=>{ if(id==='analytics' && window._lastMetrics) setTimeout(()=>{ try{ renderAnalytics(window._lastMetrics); }catch(e){} }, 40); });
   }
 
   // รันทันที (สคริปต์อยู่ท้าย body → DOM พร้อมแล้ว) เพื่อครอบ updateDashboardUI
   // ก่อน loadAllData() ของ DOMContentLoaded จะจับ reference เดิม
   wireControls();
+  wireRange();
   install();
   hookSwitchTab();
 })();

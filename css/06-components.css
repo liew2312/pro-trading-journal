@@ -104,10 +104,7 @@
 .tj-hist-tabs .tj-side{display:inline-flex;align-items:center;gap:5px;}
 .tj-hist-tabs .tj-side span{font-size:.64rem;background:rgba(0,0,0,.08);padding:0 6px;border-radius:99px;line-height:1.5;}
 .tj-hist-tabs .tj-side.active span{background:rgba(255,255,255,.25);}
-.tj-hist-sel,.tj-hist-date{border:1px solid var(--border);background:var(--card-bg);color:var(--ink);font-weight:700;font-size:.78rem;padding:5px 10px;border-radius:10px;font-family:inherit;flex-shrink:0;height:32px;}
-.tj-hist-sel{padding-right:6px;}
-.tj-hist-date{min-width:0;width:auto;}
 #tj-hist-head .tj-hist-sum{margin:8px 0 0!important;padding:8px 12px!important;border-radius:10px;}
 #tj-hist-head .tj-hist-sum b{font-size:.92rem;} #tj-hist-head .tj-hist-sum .it.end b{font-size:1.02rem;}
 #history .tj-hist-list{padding:4px 0 14px!important;}
-@media(max-width:600px){ #tj-hist-head .tj-hist-sum{margin:8px 0 0!important;} .tj-hist-head{top:56px;} .tj-hist-bar .tj-filter-scroll{flex-wrap:wrap;overflow:visible;gap:6px;} .tj-hist-bar .tj-fdivider{display:none;} .tj-hist-tabs{width:100%;} .tj-hist-tabs .tj-side{flex:1!important;justify-content:center;} .tj-hist-date{flex:1;min-width:140px;} #hist-outcome-chips{width:100%;} #hist-outcome-chips .tj-side{flex:1!important;} }
+@media(max-width:600px){ #tj-hist-head .tj-hist-sum{margin:8px 0 0!important;} .tj-hist-head{top:56px;} .tj-hist-bar .tj-filter-scroll{flex-wrap:wrap;overflow:visible;gap:6px;} .tj-hist-bar .tj-fdivider{display:none;} .tj-hist-tabs{width:100%;} .tj-hist-tabs .tj-side{flex:1!important;justify-content:center;} #hist-outcome-chips{width:100%;} #hist-outcome-chips .tj-side{flex:1!important;} }

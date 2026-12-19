@@ -42,17 +42,17 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
   
-  <script src="js/00-hand-icons.js?v=2026-12-19-v71"></script>
-  <link rel="stylesheet" href="css/01-base.css?v=2026-12-19-v71">
-  <link rel="stylesheet" href="css/02-analytics.css?v=2026-12-19-v71">
-  <link rel="stylesheet" href="css/03-layout.css?v=2026-12-19-v71">
-  <link rel="stylesheet" href="css/04-discipline.css?v=2026-12-19-v71">
-  <link rel="stylesheet" href="css/05-theme.css?v=2026-12-19-v71">
-  <link rel="stylesheet" href="css/06-components.css?v=2026-12-19-v71">
-  <link rel="stylesheet" href="css/07-pastel.css?v=2026-12-19-v71">
-  <link rel="stylesheet" href="css/08-extras.css?v=2026-12-19-v71">
-  <link rel="stylesheet" href="css/09-pop.css?v=2026-12-19-v71">
-  <link rel="stylesheet" href="css/10-portfolios.css?v=2026-12-19-v71">
+  <script src="js/00-hand-icons.js?v=2026-12-19-v72"></script>
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-19-v72">
+  <link rel="stylesheet" href="css/02-analytics.css?v=2026-12-19-v72">
+  <link rel="stylesheet" href="css/03-layout.css?v=2026-12-19-v72">
+  <link rel="stylesheet" href="css/04-discipline.css?v=2026-12-19-v72">
+  <link rel="stylesheet" href="css/05-theme.css?v=2026-12-19-v72">
+  <link rel="stylesheet" href="css/06-components.css?v=2026-12-19-v72">
+  <link rel="stylesheet" href="css/07-pastel.css?v=2026-12-19-v72">
+  <link rel="stylesheet" href="css/08-extras.css?v=2026-12-19-v72">
+  <link rel="stylesheet" href="css/09-pop.css?v=2026-12-19-v72">
+  <link rel="stylesheet" href="css/10-portfolios.css?v=2026-12-19-v72">
 </head>
 <body>
 
@@ -89,17 +89,23 @@
       </a>
       <div class="tj-topbar-actions">
         <div class="tj-month-pill" id="tj-period">
-          <i class="fa-solid fa-calendar-days" style="color:var(--brand);font-size:.72rem;"></i>
-          <select id="filter-month" onchange="loadAllData()" aria-label="เลือกเดือน">
-            <option value="all" selected>ทุกเดือน</option>
+          <i class="fa-solid fa-calendar-days"></i>
+          <select id="tj-range" aria-label="ช่วงเวลา">
+            <option value="today">วันนี้</option>
+            <option value="week">สัปดาห์นี้</option>
+            <option value="month" selected>เลือกเดือน / ปี</option>
+            <option value="30d">30 วันล่าสุด</option>
+            <option value="90d">90 วันล่าสุด</option>
+            <option value="all">ทั้งหมด</option>
+          </select>
+          <select id="filter-month" aria-label="เลือกเดือน">
+            <option value="all">ทั้งปี</option>
             <option value="1">ม.ค.</option><option value="2">ก.พ.</option><option value="3">มี.ค.</option>
             <option value="4">เม.ย.</option><option value="5">พ.ค.</option><option value="6">มิ.ย.</option>
             <option value="7">ก.ค.</option><option value="8">ส.ค.</option><option value="9">ก.ย.</option>
             <option value="10">ต.ค.</option><option value="11">พ.ย.</option><option value="12">ธ.ค.</option>
           </select>
-          <select id="filter-year" onchange="loadAllData()" aria-label="เลือกปี">
-            <option value="all">ทุกปี</option><option value="2026" selected>2026</option><option value="2025">2025</option>
-          </select>
+          <select id="filter-year" aria-label="เลือกปี"></select>
         </div>
         <button class="tj-icon-btn" onclick="toggleDarkMode()" title="สลับธีม (Light / Dark)"><i class="fa-solid fa-circle-half-stroke"></i></button>
       </div>
@@ -109,17 +115,12 @@
   <div class="container pb-5">
     
     <div id="dashboard" class="page-section active pj-loading">
-      
-      <div class="row d-none">
-        <div class="col-12"><div class="quote-box" id="daily-quote">"ตลาดไม่ได้สนใจว่าคุณจะรู้สึกอย่างไร ทำตามแผนของคุณก็พอ"</div></div>
-      </div>
 
       <!-- ── วันนี้ (กฎคุมความเสี่ยงรายวัน) ── -->
       <div class="tj-dash-head" id="tj-dash-head">
         <div class="tj-hello" id="tj-hello"></div>
         <div class="pj-period-slot" data-for="dashboard"></div>
         <div class="tj-today" id="tj-today"></div>
-        <div class="tj-disc" id="tj-disc"></div>
       </div>
       <div id="tj-open-card"></div>
       <div id="tj-review-prompt"></div>
@@ -155,16 +156,14 @@
         <button type="button" class="pj-empty-btn" onclick="switchTab('add-trade')"><i class="fa-solid fa-plus"></i> บันทึกออเดอร์แรก</button>
       </div>
 
-      <div class="row mb-4">
+      <div class="row mb-4" id="tj-insights-card" hidden>
         <div class="col-12">
           <div class="card card-stat p-4">
             <div class="section-header">
-              <div class="icon-wrap" style="background:rgba(19,19,23,0.1)"><i class="fa-solid fa-brain" style="color:#1E1E24"></i></div>
-              <div><h6 class="title">ข้อสังเกตจากข้อมูลของคุณ</h6><div class="small text-muted" style="font-size:.7rem;">คำนวณจากกฎและสถิติของไม้ที่บันทึกไว้ (ไม่ใช่ AI) · ยิ่งข้อมูลมากยิ่งแม่นขึ้น</div></div>
+              <div class="icon-wrap"><i class="fa-solid fa-brain"></i></div>
+              <div><h6 class="title">ข้อสังเกตจากข้อมูลของคุณ</h6><div class="small text-muted tj-fs-70">คำนวณจากกฎและสถิติของไม้ที่บันทึกไว้ (ไม่ใช่ AI) · ยิ่งข้อมูลมากยิ่งแม่นขึ้น</div></div>
             </div>
-            <div id="ai-insights-container" class="d-flex flex-column gap-3">
-               <div class="pj-skel" aria-label="กำลังโหลด"><i></i><i></i><i style="width:60%"></i></div>
-            </div>
+            <div id="ai-insights-container" class="d-flex flex-column gap-3"></div>
           </div>
         </div>
       </div>
@@ -174,7 +173,7 @@
         <div class="col-12">
           <div class="card card-stat p-4 pj-eq-card">
             <div class="section-header">
-              <div class="icon-wrap" style="background:rgba(19,19,23,0.1)"><i class="fa-solid fa-chart-line" style="color:#1E1E24"></i></div>
+              <div class="icon-wrap"><i class="fa-solid fa-chart-line"></i></div>
               <h6 class="title">Equity Curve (การเติบโตของพอร์ต)</h6>
             </div>
             <div class="pj-eq-box" style="position:relative;height:260px;width:100%;"><canvas id="equityChart"></canvas></div>
@@ -301,7 +300,7 @@
             </select>
             <span class="small text-muted" id="tj-news-alert-status"></span>
           </div>
-          <div class="small text-muted mt-1" style="font-size:.7rem;">แจ้งเตือนเฉพาะข่าวแรง (High) ของสกุลเงินที่เลือก · ทำงานขณะเปิดแอปอยู่ (รวมถึงเปิดค้างไว้ในแท็บ/เบื้องหลัง)</div>
+          <div class="small text-muted mt-1 tj-fs-70">แจ้งเตือนเฉพาะข่าวแรง (High) ของสกุลเงินที่เลือก · ทำงานขณะเปิดแอปอยู่ (รวมถึงเปิดค้างไว้ในแท็บ/เบื้องหลัง)</div>
         </div>
       </div>
 
@@ -334,20 +333,12 @@
     <!-- ══════════ ANALYTICS PAGE (ใหม่) ══════════ -->
     <div id="analytics" class="page-section print-hide">
       <div class="tj-page-head">
-        <div><h4>สถิติ</h4><div class="sub" id="tj-perf-scope">ใช้ตัวกรองด้านล่าง + ตัวเลือกเดือน/ปี</div></div><div class="pj-period-slot" data-for="analytics"></div>
+        <div><h4>สถิติ</h4><div class="sub" id="tj-perf-scope">ใช้ช่วงเวลาด้านขวา + ตัวกรองด้านล่าง</div></div><div class="pj-period-slot" data-for="analytics"></div>
       </div>
       <!-- ── Global Cross-Filter Bar (ใหม่) ──────────────────────── -->
       <div class="tj-filterbar print-hide" id="tj-filterbar">
         <div class="tj-filter-scroll">
-          <div class="tj-preset-group" id="tj-presets">
-            <button class="tj-preset" data-preset="7d">7วัน</button>
-            <button class="tj-preset" data-preset="30d">30วัน</button>
-            <button class="tj-preset" data-preset="90d">90วัน</button>
-            <button class="tj-preset" data-preset="ytd">YTD</button>
-            <button class="tj-preset" data-preset="1y">1ปี</button>
-            <button class="tj-preset active" data-preset="all">ทั้งหมด</button>
-          </div>
-          <div class="dropdown">
+                    <div class="dropdown">
             <button class="tj-fbtn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" id="tj-symbol-btn"><i class="fa-solid fa-coins"></i> Symbol</button>
             <div class="dropdown-menu tj-checkmenu p-2" id="tj-symbol-menu"><div class="text-muted small px-2 py-1">—</div></div>
           </div>
@@ -375,44 +366,13 @@
       <div class="pj-perf-hero zero" id="pj-perf-hero" data-pj-tab="overview"></div>
       <div class="tj-kpis" id="tj-perf-kpis" data-pj-tab="overview"></div>
 
-      <!-- ── 4 Stat Cards ──────────────────────────────────────── -->
-      <div class="row g-3 mb-4 stat-4-grid pj-dup-hidden" aria-hidden="true">
-        <div class="col-6 col-md-3">
-          <div class="card card-stat p-3 text-center h-100">
-            <div class="stat-icon-badge" style="background:rgba(19,19,23,0.1)"><i class="fa-solid fa-trophy" style="color:#1E1E24"></i></div>
-            <div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#9C9CA4;margin-bottom:4px;">Win Rate</div>
-            <h3 id="stat-winrate" class="mb-0 fw-bold" style="color:#131317;font-size:1.4rem;">0%</h3>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="card card-stat p-3 text-center h-100">
-            <div class="stat-icon-badge" style="background:rgba(19,19,23,0.1)"><i class="fa-solid fa-calculator" style="color:#1E1E24"></i></div>
-            <div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#9C9CA4;margin-bottom:4px;">Expectancy</div>
-            <h3 id="stat-expectancy" class="mb-0 fw-bold" style="color:#1E1E24;font-size:1.4rem;">0.00</h3>
-            <div style="font-size:0.62rem;color:#9C9CA4;font-weight:600;">$/Trade</div>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="card card-stat p-3 text-center h-100">
-            <div class="stat-icon-badge" style="background:rgba(47,122,79,0.1)"><i class="fa-solid fa-scale-balanced" style="color:#2F7A4F"></i></div>
-            <div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#9C9CA4;margin-bottom:4px;">Profit Factor</div>
-            <h3 id="stat-pf" class="mb-0 fw-bold" style="color:#2F7A4F;font-size:1.4rem;">0</h3>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="card card-stat p-3 d-flex flex-column align-items-center justify-content-center h-100">
-            <div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#9C9CA4;margin-bottom:8px;">Discipline</div>
-            <div class="discipline-ring shadow-sm" id="stat-discipline" style="border-color:#2F7A4F;color:#2F7A4F;">100</div>
-          </div>
-        </div>
-      </div>
 
       <!-- ── Outcome % ─────────────────────────────────────────── -->
       <div class="row mb-4">
         <div class="col-12">
           <div class="card card-stat p-4">
             <div class="section-header">
-              <div class="icon-wrap" style="background:rgba(19,19,23,0.1)"><i class="fa-solid fa-bullseye" style="color:#1E1E24"></i></div>
+              <div class="icon-wrap"><i class="fa-solid fa-bullseye"></i></div>
               <h6 class="title">ผลการปิดออเดอร์</h6>
             </div>
             <div class="pj-oc-bar" id="pj-oc-bar" aria-hidden="true"><span class="tp"></span><span class="mwin"></span><span class="be"></span><span class="closs"></span><span class="sl"></span></div>
@@ -428,6 +388,7 @@
       </div>
 
       <!-- ── MAE / MFE / R-Multiple ────────────────────────────── -->
+      <div class="tj-disc" id="tj-disc" data-pj-tab="behave"></div>
       <div class="row g-3 mb-4 mae-mfe-grid" data-pj-tab="behave">
         <div class="col-4">
           <div class="metric-card metric-mae h-100">
@@ -452,83 +413,25 @@
         </div>
       </div>
 
-      <!-- ── Advanced Stats (ใหม่) ─────────────────────────────── -->
-      <div class="row mb-4">
-        <div class="col-12">
-          <div class="card card-stat p-4">
-            <div class="section-header">
-              <div class="icon-wrap" style="background:rgba(19,19,23,0.1)"><i class="fa-solid fa-chart-simple" style="color:#1E1E24"></i></div>
-              <h6 class="title">สถิติเชิงลึก</h6>
-            </div>
-            <div class="adv-stat-grid">
-              <div class="adv-stat pj-dup-hidden" aria-hidden="true">
-                <div class="adv-stat-label"><i class="fa-solid fa-arrow-trend-down"></i> Max Drawdown</div>
-                <div class="adv-stat-value text-loss" id="adv-mdd">-</div>
-                <div class="adv-stat-sub" id="adv-mdd-pct">-</div>
-              </div>
-              <div class="adv-stat pj-dup-hidden" aria-hidden="true">
-                <div class="adv-stat-label"><i class="fa-solid fa-scale-unbalanced"></i> Avg Win / Loss</div>
-                <div class="adv-stat-value" id="adv-payoff">-</div>
-                <div class="adv-stat-sub" id="adv-winloss">-</div>
-              </div>
-              <div class="adv-stat">
-                <div class="adv-stat-label"><i class="fa-solid fa-fire-flame-curved"></i> Streak ยาวสุด</div>
-                <div class="adv-stat-value" id="adv-streak">-</div>
-                <div class="adv-stat-sub">ชนะ / แพ้ ติดกัน</div>
-              </div>
-              <div class="adv-stat">
-                <div class="adv-stat-label"><i class="fa-solid fa-trophy"></i> ไม้ใหญ่สุด</div>
-                <div class="adv-stat-value text-gain" id="adv-largewin">-</div>
-                <div class="adv-stat-sub text-loss" id="adv-largeloss">-</div>
-              </div>
-              <div class="adv-stat">
-                <div class="adv-stat-label"><i class="fa-regular fa-hourglass-half"></i> ถือครองเฉลี่ย</div>
-                <div class="adv-stat-value" id="adv-hold">-</div>
-                <div class="adv-stat-sub">ต่อไม้</div>
-              </div>
-              <div class="adv-stat">
-                <div class="adv-stat-label"><i class="fa-solid fa-calendar-day"></i> วันที่ดี / แย่ที่สุด</div>
-                <div class="adv-stat-value text-gain" id="adv-bestday">-</div>
-                <div class="adv-stat-sub text-loss" id="adv-worstday">-</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
       <!-- ── Setup / Session / Pair Performance ───────────────── -->
       <div class="row g-3 mb-4 perf-3-col" data-pj-tab="setup">
         <div class="col-md-4">
           <div class="card card-stat p-4 h-100">
-            <div class="section-header"><div class="icon-wrap" style="background:rgba(19,19,23,0.1)"><i class="fa-solid fa-crosshairs" style="color:#1E1E24"></i></div><h6 class="title">ผลตาม Setup</h6></div>
+            <div class="section-header"><div class="icon-wrap"><i class="fa-solid fa-crosshairs"></i></div><h6 class="title">ผลตาม Setup</h6></div>
             <div id="setup-stats-container"></div>
-          </div>
-        </div>
-        <div class="col-md-4 pj-dup-hidden" aria-hidden="true">
-          <div class="card card-stat p-4 h-100">
-            <div class="section-header"><div class="icon-wrap" style="background:rgba(181,121,26,0.1)"><i class="fa-solid fa-clock" style="color:#B5791A"></i></div><h6 class="title">Session Performance</h6></div>
-            <div id="session-stats-container"></div>
           </div>
         </div>
         <div class="col-md-4">
           <div class="card card-stat p-4 h-100">
-            <div class="section-header"><div class="icon-wrap" style="background:rgba(47,122,79,0.1)"><i class="fa-solid fa-coins" style="color:#2F7A4F"></i></div><h6 class="title">ผลตามสินทรัพย์</h6></div>
+            <div class="section-header"><div class="icon-wrap"><i class="fa-solid fa-coins"></i></div><h6 class="title">ผลตามสินทรัพย์</h6></div>
             <div id="pair-stats-container"></div>
           </div>
         </div>
       </div>
 
       <div class="row g-3 mb-4">
-        <div class="col-lg-8">
-          <div class="card card-stat p-4 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-              <div class="section-header mb-0"><div class="icon-wrap"><i class="fa-solid fa-chart-area"></i></div><h6 class="title">กำไรสะสม</h6></div>
-              <div class="tj-segctl" id="tj-perf-cum-mode"><button class="active" data-m="trade">รายไม้</button><button data-m="day">รายวัน</button></div>
-            </div>
-            <div style="position:relative;height:260px;"><canvas id="tjCumChart"></canvas></div>
-          </div>
-        </div>
-        <div class="col-lg-4">
+        <div class="col-12">
           <div class="card card-stat p-4 h-100">
             <div class="section-header"><div class="icon-wrap"><i class="fa-solid fa-arrows-up-down"></i></div><h6 class="title">ซื้อ vs ขาย</h6></div>
             <div id="tj-ls"></div>
@@ -553,8 +456,8 @@
               <div class="tj-segctl" id="tj-hm-metric"><button class="active" data-m="pnl">P&amp;L</button><button data-m="wr">Win rate</button><button data-m="n">จำนวนไม้</button></div>
             </div>
             <div class="tj-heatmap-wrap"><div id="tj-heatmap"></div></div>
-            <div class="small text-muted mt-1 pj-hm-note" style="font-size:.7rem;">บนมือถือรวมเป็นช่วงละ 3 ชั่วโมง · แตะช่องค้างเพื่อดูรายละเอียด</div>
-            <div class="small text-muted mt-2" style="font-size:.7rem;">ใช้เวลาเข้าออเดอร์ (ถ้ามี) ไม่เช่นนั้นใช้เวลาที่บันทึก · เวลาตามเครื่องของคุณ</div>
+            <div class="small text-muted mt-1 pj-hm-note tj-fs-70">บนมือถือรวมเป็นช่วงละ 3 ชั่วโมง · แตะช่องค้างเพื่อดูรายละเอียด</div>
+            <div class="small text-muted mt-2 tj-fs-70">ใช้เวลาเข้าออเดอร์ (ถ้ามี) ไม่เช่นนั้นใช้เวลาที่บันทึก · เวลาตามเครื่องของคุณ</div>
           </div>
         </div>
       </div>
@@ -564,7 +467,7 @@
           <div class="card card-stat p-4">
             <div class="section-header"><div class="icon-wrap"><i class="fa-solid fa-earth-asia"></i></div><h6 class="title">กำไร/ขาดทุนตามเซสชัน</h6></div>
             <div id="tj-sess-perf"></div>
-            <div class="small text-muted mt-2" style="font-size:.7rem;">ไม้ที่ไม่ได้เลือกเซสชันไว้ ระบบคำนวณให้จากเวลาเข้าออเดอร์ (หรือเวลาที่บันทึก) · ช่วงที่ตลาดเปิดซ้อนกันนับเป็นเซสชันที่เปิดทีหลัง</div>
+            <div class="small text-muted mt-2 tj-fs-70">ไม้ที่ไม่ได้เลือกเซสชันไว้ ระบบคำนวณให้จากเวลาเข้าออเดอร์ (หรือเวลาที่บันทึก) · ช่วงที่ตลาดเปิดซ้อนกันนับเป็นเซสชันที่เปิดทีหลัง</div>
           </div>
         </div>
       </div>
@@ -574,7 +477,7 @@
           <div class="card card-stat p-4">
             <div class="section-header"><div class="icon-wrap"><i class="fa-regular fa-newspaper"></i></div><h6 class="title">เทรดช่วงข่าวแรง vs ช่วงปกติ</h6></div>
             <div id="tj-news-perf"></div>
-            <div class="small text-muted mt-2" style="font-size:.7rem;">นับจากไม้ที่ติ๊ก “เทรดช่วงข่าวแรง” ในฟอร์ม (ระบบติ๊กให้อัตโนมัติเมื่อเวลาเข้าออเดอร์อยู่ภายใน ±30 นาทีจากข่าวแรง)</div>
+            <div class="small text-muted mt-2 tj-fs-70">นับจากไม้ที่ติ๊ก “เทรดช่วงข่าวแรง” ในฟอร์ม (ระบบติ๊กให้อัตโนมัติเมื่อเวลาเข้าออเดอร์อยู่ภายใน ±30 นาทีจากข่าวแรง)</div>
           </div>
         </div>
       </div>
@@ -614,45 +517,17 @@
         </div>
       </div>
 
-      <div class="row g-3 mb-4">
-        <div class="col-md-6">
-          <div class="card card-stat p-4 h-100">
-            <div class="section-header"><div class="icon-wrap"><i class="fa-solid fa-calendar-week"></i></div><h6 class="title">กำไร/ขาดทุนตามวันในสัปดาห์</h6></div>
-            <div style="position:relative;height:220px;"><canvas id="tjDowChart"></canvas></div>
-          </div>
-        </div>
-        <div class="col-md-6">
-          <div class="card card-stat p-4 h-100">
-            <div class="section-header"><div class="icon-wrap"><i class="fa-regular fa-clock"></i></div><h6 class="title">กำไร/ขาดทุนตามชั่วโมง</h6></div>
-            <div style="position:relative;height:220px;"><canvas id="tjHourChart"></canvas></div>
-          </div>
-        </div>
-      </div>
 
       <div class="row mb-4">
         <div class="col-12">
           <div class="card card-stat p-4">
-            <div class="section-header"><div class="icon-wrap" style="background:rgba(19,19,23,0.1)"><i class="fa-solid fa-chart-column" style="color:#1E1E24"></i></div><h6 class="title">การกระจายของ R-Multiple</h6></div>
+            <div class="section-header"><div class="icon-wrap"><i class="fa-solid fa-chart-column"></i></div><h6 class="title">การกระจายของ R-Multiple</h6></div>
             <div style="position:relative;height:300px;width:100%;"><canvas id="rDistChart"></canvas></div>
             <div id="rdist-empty" class="tj-empty d-none"><i class="fa-solid fa-chart-column"></i><div>ยังไม่มีข้อมูล R-Multiple</div></div>
           </div>
         </div>
       </div>
 
-      <div class="row g-3 mb-5">
-        <div class="col-md-6">
-          <div class="card card-stat p-4 h-100">
-            <div class="section-header"><div class="icon-wrap" style="background:rgba(47,122,79,0.1)"><i class="fa-solid fa-thumbs-up" style="color:#2F7A4F"></i></div><h6 class="title">พฤติกรรมทำกำไรสูงสุด</h6></div>
-            <div id="tag-best"></div>
-          </div>
-        </div>
-        <div class="col-md-6">
-          <div class="card card-stat p-4 h-100">
-            <div class="section-header"><div class="icon-wrap" style="background:rgba(185,48,51,0.1)"><i class="fa-solid fa-thumbs-down" style="color:#B93033"></i></div><h6 class="title">พฤติกรรมต้นทุนสูงสุด</h6></div>
-            <div id="tag-worst"></div>
-          </div>
-        </div>
-      </div>
     </div>
 
     <div id="add-trade" class="page-section print-hide">
@@ -883,15 +758,7 @@
                 <button id="tab-btn-missed" class="tj-side tj-histtab" onclick="switchHistoryTab('missed')"><i class="fa-solid fa-person-running"></i> ตกรถ <span id="tab-badge-missed">0</span></button>
               </div>
               <span class="tj-fdivider"></span>
-              <select id="history-filter-type" class="tj-hist-sel" onchange="toggleHistoryFilterInput()" aria-label="ช่วงเวลา">
-                <option value="day">รายวัน</option>
-                <option value="week">สัปดาห์</option>
-                <option value="month">รายเดือน</option>
-                <option value="all">ทั้งหมด</option>
-              </select>
-              <input type="date" id="history-filter-day" class="tj-hist-date" onchange="loadHistoryData()" aria-label="วันที่">
-              <input type="week" id="history-filter-week" class="tj-hist-date d-none" onchange="loadHistoryData()" aria-label="สัปดาห์">
-              <input type="month" id="history-filter-month" class="tj-hist-date d-none" onchange="loadHistoryData()" aria-label="เดือน">
+              <div class="pj-period-slot" data-for="history"></div>
               <span class="tj-fdivider"></span>
               <div class="tj-side-group" id="hist-outcome-chips">
                 <button class="tj-side tj-chip active" onclick="setHistFilter('all',this)">ทั้งหมด</button>
@@ -979,14 +846,14 @@
           </div>
           <hr class="text-muted opacity-25">
           <!-- Dark Mode Toggle -->
-          <div class="d-flex align-items-center justify-content-between px-2 py-3 mb-2" style="cursor:pointer;border-radius:14px;transition:background 0.2s;" onmouseenter="this.style.background='rgba(19,19,23,0.07)'" onmouseleave="this.style.background=''" onclick="toggleDarkMode()">
+          <div class="d-flex align-items-center justify-content-between px-2 py-3 mb-2 tj-click-row" onmouseenter="this.style.background='rgba(19,19,23,0.07)'" onmouseleave="this.style.background=''" onclick="toggleDarkMode()">
             <div class="d-flex align-items-center gap-3">
               <div style="width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#1E1E24,#131317);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                 <i class="fa-solid fa-moon" style="color:#fff;font-size:1rem;" id="darkModeIcon"></i>
               </div>
               <div style="text-align:left;">
-                <div style="font-size:0.9rem;font-weight:700;color:var(--section-title);">ธีมสีเข้ม</div>
-                <div style="font-size:0.75rem;color:var(--metric-label-color);">Dark Mode</div>
+                <div class="tj-sec-t">ธีมสีเข้ม</div>
+                <div class="tj-lbl">Dark Mode</div>
               </div>
             </div>
             <div id="darkModeTrack" style="width:52px;height:28px;border-radius:99px;background:#E4E1D8;position:relative;transition:background 0.3s;flex-shrink:0;">
@@ -994,7 +861,7 @@
             </div>
           </div>
           <div class="px-2 pb-3 text-start">
-            <div style="font-size:0.9rem;font-weight:700;color:var(--section-title);" class="mb-2">สีหลักของแอป</div>
+            <div class="mb-2 tj-sec-t">สีหลักของแอป</div>
             <div class="tj-accents" id="tj-accents">
               <button type="button" data-a="pastel" title="พาสเทล"><span style="background:conic-gradient(#F6CCCC 0 33%,#EDF8CF 0 66%,#FDE2CF 0)"></span>พาสเทล</button>
               <button type="button" data-a="pop" title="ป๊อป (ใหม่)"><span style="background:conic-gradient(#D6F35B 0 25%,#FF9BCB 0 50%,#B39BFF 0 75%,#FFD84A 0);border:2px solid #121212;box-sizing:border-box"></span>ป๊อป</button>
@@ -1005,10 +872,10 @@
             </div>
           <div class="px-2 pb-3 text-start" id="tj-icon-settings">
             <div class="d-flex align-items-center justify-content-between mb-2 gap-2">
-              <div style="font-size:0.9rem;font-weight:700;color:var(--section-title);">ไอคอน</div>
+              <div class="tj-sec-t">ไอคอน</div>
               <div class="tj-seg" role="group" aria-label="สไตล์ไอคอน"><button type="button" data-s="hand">วาดมือ</button><button type="button" data-s="std">มาตรฐาน</button></div>
             </div>
-            <div style="font-size:.75rem;color:var(--metric-label-color);" class="mb-2">สีของไอคอน</div>
+            <div class="mb-2 tj-lbl">สีของไอคอน</div>
             <div class="tj-accents" id="tj-icon-colors">
               <button type="button" data-c="auto"><span style="background:conic-gradient(#15141A 0 50%,#F4F3EE 0);border:1px solid #CFCBC0"></span>อัตโนมัติ</button>
               <button type="button" data-c="#2F7A4F"><span style="background:#2F7A4F"></span>เขียว</button>
@@ -1024,14 +891,14 @@
           </div>
           <hr class="text-muted opacity-25">
           <!-- ปุ่มอัปเดตเวอร์ชัน -->
-          <div class="d-flex align-items-center justify-content-between px-2 py-3 mb-2" style="cursor:pointer;border-radius:14px;transition:background 0.2s;" onmouseenter="this.style.background='rgba(19,19,23,0.07)'" onmouseleave="this.style.background=''" onclick="forceAppUpdate()">
+          <div class="d-flex align-items-center justify-content-between px-2 py-3 mb-2 tj-click-row" onmouseenter="this.style.background='rgba(19,19,23,0.07)'" onmouseleave="this.style.background=''" onclick="forceAppUpdate()">
             <div class="d-flex align-items-center gap-3">
               <div style="width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2F7A4F,#1f5637);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                 <i class="fa-solid fa-rotate" style="color:#fff;font-size:1rem;" id="updateIcon"></i>
               </div>
               <div style="text-align:left;">
-                <div style="font-size:0.9rem;font-weight:700;color:var(--section-title);">อัปเดตเป็นเวอร์ชันล่าสุด</div>
-                <div style="font-size:0.75rem;color:var(--metric-label-color);">ล้างแคช &amp; โหลดใหม่ · <span id="appVersionLabel">-</span></div>
+                <div class="tj-sec-t">อัปเดตเป็นเวอร์ชันล่าสุด</div>
+                <div class="tj-lbl">ล้างแคช &amp; โหลดใหม่ · <span id="appVersionLabel">-</span></div>
               </div>
             </div>
             <i class="fa-solid fa-chevron-right" style="color:var(--metric-label-color);font-size:0.85rem;"></i>
@@ -1039,48 +906,48 @@
           <hr class="text-muted opacity-25">
           <!-- ── ระบบเทรด ── -->
           <div class="text-start text-muted fw-bold mb-2" style="font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;">ระบบเทรด</div>
-          <div class="d-flex align-items-center gap-3 px-2 py-3" style="cursor:pointer;border-radius:14px;" onclick="tjHideSettings();tjOpenRules()">
+          <div class="d-flex align-items-center gap-3 px-2 py-3 tj-click-row" onclick="tjHideSettings();tjOpenRules()">
             <div style="width:38px;height:38px;border-radius:11px;background:var(--loss-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid fa-shield-halved" style="color:var(--loss);"></i></div>
-            <div style="text-align:left;flex:1;"><div style="font-size:.9rem;font-weight:700;color:var(--section-title);">กฎคุมความเสี่ยง</div><div style="font-size:.75rem;color:var(--metric-label-color);">ลิมิตขาดทุน/วัน, จำนวนไม้, % ความเสี่ยงต่อไม้</div></div>
-            <i class="fa-solid fa-chevron-right" style="color:var(--metric-label-color);font-size:.85rem;"></i>
+            <div class="tj-grow-left"><div class="tj-sec-t">กฎคุมความเสี่ยง</div><div class="tj-lbl">ลิมิตขาดทุน/วัน, จำนวนไม้, % ความเสี่ยงต่อไม้</div></div>
+            <i class="fa-solid fa-chevron-right tj-lbl-md"></i>
           </div>
-          <div class="d-flex align-items-center gap-3 px-2 py-3" style="cursor:pointer;border-radius:14px;" onclick="tjHideSettings();tjOpenPlaybook()">
+          <div class="d-flex align-items-center gap-3 px-2 py-3 tj-click-row" onclick="tjHideSettings();tjOpenPlaybook()">
             <div style="width:38px;height:38px;border-radius:11px;background:var(--panel);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid fa-book" style="color:var(--ink);"></i></div>
-            <div style="text-align:left;flex:1;"><div style="font-size:.9rem;font-weight:700;color:var(--section-title);">Playbook (Setup + เช็กลิสต์)</div><div style="font-size:.75rem;color:var(--metric-label-color);">กำหนด Setup และเงื่อนไขเข้าเทรดของคุณ</div></div>
-            <i class="fa-solid fa-chevron-right" style="color:var(--metric-label-color);font-size:.85rem;"></i>
+            <div class="tj-grow-left"><div class="tj-sec-t">Playbook (Setup + เช็กลิสต์)</div><div class="tj-lbl">กำหนด Setup และเงื่อนไขเข้าเทรดของคุณ</div></div>
+            <i class="fa-solid fa-chevron-right tj-lbl-md"></i>
           </div>
-          <div class="d-flex align-items-center gap-3 px-2 py-3" style="cursor:pointer;border-radius:14px;" onclick="tjHideSettings();tjOpenReview()">
+          <div class="d-flex align-items-center gap-3 px-2 py-3 tj-click-row" onclick="tjHideSettings();tjOpenReview()">
             <div style="width:38px;height:38px;border-radius:11px;background:var(--gain-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid fa-clipboard-list" style="color:var(--profit);"></i></div>
-            <div style="text-align:left;flex:1;"><div style="font-size:.9rem;font-weight:700;color:var(--section-title);">ทบทวนสัปดาห์</div><div style="font-size:.75rem;color:var(--metric-label-color);">สรุปผล + บทเรียน + เป้าหมายสัปดาห์หน้า</div></div>
-            <i class="fa-solid fa-chevron-right" style="color:var(--metric-label-color);font-size:.85rem;"></i>
+            <div class="tj-grow-left"><div class="tj-sec-t">ทบทวนสัปดาห์</div><div class="tj-lbl">สรุปผล + บทเรียน + เป้าหมายสัปดาห์หน้า</div></div>
+            <i class="fa-solid fa-chevron-right tj-lbl-md"></i>
           </div>
-          <div class="d-flex align-items-center gap-3 px-2 py-3" style="cursor:pointer;border-radius:14px;" onclick="tjHideSettings();tjOpenImport()">
+          <div class="d-flex align-items-center gap-3 px-2 py-3 tj-click-row" onclick="tjHideSettings();tjOpenImport()">
             <div style="width:38px;height:38px;border-radius:11px;background:var(--panel);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid fa-file-arrow-up" style="color:var(--ink);"></i></div>
-            <div style="text-align:left;flex:1;"><div style="font-size:.9rem;font-weight:700;color:var(--section-title);">นำเข้าออเดอร์จาก MT5</div><div style="font-size:.75rem;color:var(--metric-label-color);">ไฟล์ Report (HTML/CSV) จาก MetaTrader 5</div></div>
-            <i class="fa-solid fa-chevron-right" style="color:var(--metric-label-color);font-size:.85rem;"></i>
+            <div class="tj-grow-left"><div class="tj-sec-t">นำเข้าออเดอร์จาก MT5</div><div class="tj-lbl">ไฟล์ Report (HTML/CSV) จาก MetaTrader 5</div></div>
+            <i class="fa-solid fa-chevron-right tj-lbl-md"></i>
           </div>
-          <div class="d-flex align-items-center gap-3 px-2 py-3" style="cursor:pointer;border-radius:14px;" onclick="tjHideSettings();tjOpenImported()">
+          <div class="d-flex align-items-center gap-3 px-2 py-3 tj-click-row" onclick="tjHideSettings();tjOpenImported()">
             <div style="width:38px;height:38px;border-radius:11px;background:var(--loss-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid fa-trash-can" style="color:var(--loss);"></i></div>
-            <div style="text-align:left;flex:1;"><div style="font-size:.9rem;font-weight:700;color:var(--section-title);">ลบออเดอร์ที่นำเข้าจาก MT5</div><div style="font-size:.75rem;color:var(--metric-label-color);">เลือกลบทีละหลายรายการ หรือลบทั้งหมดที่นำเข้า</div></div>
-            <i class="fa-solid fa-chevron-right" style="color:var(--metric-label-color);font-size:.85rem;"></i>
+            <div class="tj-grow-left"><div class="tj-sec-t">ลบออเดอร์ที่นำเข้าจาก MT5</div><div class="tj-lbl">เลือกลบทีละหลายรายการ หรือลบทั้งหมดที่นำเข้า</div></div>
+            <i class="fa-solid fa-chevron-right tj-lbl-md"></i>
           </div>
           <hr class="text-muted opacity-25">
           <!-- ── ข้อมูล ── -->
           <div class="text-start text-muted fw-bold mb-2" style="font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;">ข้อมูล</div>
-          <div class="d-flex align-items-center gap-3 px-2 py-3" style="cursor:pointer;border-radius:14px;transition:background .2s;" onmouseenter="this.style.background='rgba(19,19,23,0.07)'" onmouseleave="this.style.background=''" onclick="exportDataCSV()">
+          <div class="d-flex align-items-center gap-3 px-2 py-3 tj-click-row" onmouseenter="this.style.background='rgba(19,19,23,0.07)'" onmouseleave="this.style.background=''" onclick="exportDataCSV()">
             <div style="width:38px;height:38px;border-radius:11px;background:var(--metric-mfe-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid fa-file-export" style="color:var(--profit);"></i></div>
-            <div style="text-align:left;flex:1;"><div style="font-size:.9rem;font-weight:700;color:var(--section-title);">สำรอง / Export CSV</div><div style="font-size:.75rem;color:var(--metric-label-color);">ดาวน์โหลดข้อมูลทั้งหมดเป็น .csv</div></div>
-            <i class="fa-solid fa-chevron-right" style="color:var(--metric-label-color);font-size:.85rem;"></i>
+            <div class="tj-grow-left"><div class="tj-sec-t">สำรอง / Export CSV</div><div class="tj-lbl">ดาวน์โหลดข้อมูลทั้งหมดเป็น .csv</div></div>
+            <i class="fa-solid fa-chevron-right tj-lbl-md"></i>
           </div>
-          <div class="d-flex align-items-center gap-3 px-2 py-3" style="cursor:pointer;border-radius:14px;transition:background .2s;" onmouseenter="this.style.background='rgba(19,19,23,0.07)'" onmouseleave="this.style.background=''" onclick="importData()">
+          <div class="d-flex align-items-center gap-3 px-2 py-3 tj-click-row" onmouseenter="this.style.background='rgba(19,19,23,0.07)'" onmouseleave="this.style.background=''" onclick="importData()">
             <div style="width:38px;height:38px;border-radius:11px;background:var(--metric-r-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid fa-file-import" style="color:var(--ink);"></i></div>
-            <div style="text-align:left;flex:1;"><div style="font-size:.9rem;font-weight:700;color:var(--section-title);">นำเข้าข้อมูล</div><div style="font-size:.75rem;color:var(--metric-label-color);">อัปโหลดไฟล์ .csv ที่สำรองไว้</div></div>
-            <i class="fa-solid fa-chevron-right" style="color:var(--metric-label-color);font-size:.85rem;"></i>
+            <div class="tj-grow-left"><div class="tj-sec-t">นำเข้าข้อมูล</div><div class="tj-lbl">อัปโหลดไฟล์ .csv ที่สำรองไว้</div></div>
+            <i class="fa-solid fa-chevron-right tj-lbl-md"></i>
           </div>
-          <div class="d-flex align-items-center gap-3 px-2 py-3 mb-2" style="cursor:pointer;border-radius:14px;transition:background .2s;" onmouseenter="this.style.background='rgba(185,48,51,0.08)'" onmouseleave="this.style.background=''" onclick="clearAllData()">
+          <div class="d-flex align-items-center gap-3 px-2 py-3 mb-2 tj-click-row" onmouseenter="this.style.background='rgba(185,48,51,0.08)'" onmouseleave="this.style.background=''" onclick="clearAllData()">
             <div style="width:38px;height:38px;border-radius:11px;background:var(--metric-mae-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid fa-trash-can" style="color:var(--loss);"></i></div>
-            <div style="text-align:left;flex:1;"><div style="font-size:.9rem;font-weight:700;color:var(--loss);">ล้างข้อมูลทั้งหมด</div><div style="font-size:.75rem;color:var(--metric-label-color);">ลบประวัติการเทรดถาวร</div></div>
-            <i class="fa-solid fa-chevron-right" style="color:var(--metric-label-color);font-size:.85rem;"></i>
+            <div class="tj-grow-left"><div style="font-size:.9rem;font-weight:700;color:var(--loss);">ล้างข้อมูลทั้งหมด</div><div class="tj-lbl">ลบประวัติการเทรดถาวร</div></div>
+            <i class="fa-solid fa-chevron-right tj-lbl-md"></i>
           </div>
           <hr class="text-muted opacity-25">
           <button class="btn btn-outline-danger w-100 fw-bold py-2 mt-2" onclick="_signOut()">
@@ -1219,31 +1086,31 @@
   
   
 
-  <script src="js/01-config.js?v=2026-12-19-v71"></script>
-  <script src="js/02-api.js?v=2026-12-19-v71"></script>
-  <script src="js/03-app.js?v=2026-12-19-v71"></script>
-  <script src="js/04-auth.js?v=2026-12-19-v71"></script>
-  <script src="js/05-theme.js?v=2026-12-19-v71"></script>
-  <script src="js/06-pwa.js?v=2026-12-19-v71"></script>
-  <script src="js/07-filters.js?v=2026-12-19-v71"></script>
-  <script src="js/08-calendar-performance.js?v=2026-12-19-v71"></script>
-  <script src="js/09-chart-page.js?v=2026-12-19-v71"></script>
-  <script src="js/10-session.js?v=2026-12-19-v71"></script>
-  <script src="js/11-news.js?v=2026-12-19-v71"></script>
-  <script src="js/12-discipline.js?v=2026-12-19-v71"></script>
-  <script src="js/13-trade-form.js?v=2026-12-19-v71"></script>
-  <script src="js/14-dashboard.js?v=2026-12-19-v71"></script>
-  <script src="js/15-profile.js?v=2026-12-19-v71"></script>
-  <script src="js/16-my-tradingview.js?v=2026-12-19-v71"></script>
-  <script src="js/17-pastel-ui.js?v=2026-12-19-v71"></script>
-  <script src="js/18-timeframe.js?v=2026-12-19-v71"></script>
-  <script src="js/19-open-trades.js?v=2026-12-19-v71"></script>
-  <script src="js/20-price-questions.js?v=2026-12-19-v71"></script>
-  <script src="js/21-insights.js?v=2026-12-19-v71"></script>
-  <script src="js/22-pre-trade.js?v=2026-12-19-v71"></script>
-  <script src="js/23-setup-examples.js?v=2026-12-19-v71"></script>
-  <script src="js/24-emotions.js?v=2026-12-19-v71"></script>
-  <script src="js/25-safety.js?v=2026-12-19-v71"></script>
-  <script src="js/26-portfolios.js?v=2026-12-19-v71"></script>
+  <script src="js/01-config.js?v=2026-12-19-v72"></script>
+  <script src="js/02-api.js?v=2026-12-19-v72"></script>
+  <script src="js/03-app.js?v=2026-12-19-v72"></script>
+  <script src="js/04-auth.js?v=2026-12-19-v72"></script>
+  <script src="js/05-theme.js?v=2026-12-19-v72"></script>
+  <script src="js/06-pwa.js?v=2026-12-19-v72"></script>
+  <script src="js/07-filters.js?v=2026-12-19-v72"></script>
+  <script src="js/08-calendar-performance.js?v=2026-12-19-v72"></script>
+  <script src="js/09-chart-page.js?v=2026-12-19-v72"></script>
+  <script src="js/10-session.js?v=2026-12-19-v72"></script>
+  <script src="js/11-news.js?v=2026-12-19-v72"></script>
+  <script src="js/12-discipline.js?v=2026-12-19-v72"></script>
+  <script src="js/13-trade-form.js?v=2026-12-19-v72"></script>
+  <script src="js/14-dashboard.js?v=2026-12-19-v72"></script>
+  <script src="js/15-profile.js?v=2026-12-19-v72"></script>
+  <script src="js/16-my-tradingview.js?v=2026-12-19-v72"></script>
+  <script src="js/17-pastel-ui.js?v=2026-12-19-v72"></script>
+  <script src="js/18-timeframe.js?v=2026-12-19-v72"></script>
+  <script src="js/19-open-trades.js?v=2026-12-19-v72"></script>
+  <script src="js/20-price-questions.js?v=2026-12-19-v72"></script>
+  <script src="js/21-insights.js?v=2026-12-19-v72"></script>
+  <script src="js/22-pre-trade.js?v=2026-12-19-v72"></script>
+  <script src="js/23-setup-examples.js?v=2026-12-19-v72"></script>
+  <script src="js/24-emotions.js?v=2026-12-19-v72"></script>
+  <script src="js/25-safety.js?v=2026-12-19-v72"></script>
+  <script src="js/26-portfolios.js?v=2026-12-19-v72"></script>
 </body>
 </html>

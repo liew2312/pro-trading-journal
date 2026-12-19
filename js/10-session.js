@@ -68,11 +68,7 @@
   if(sel) sel.addEventListener('change', ()=>{ if(setting) return; auto = false; update(); });
   if(badge) badge.addEventListener('click', ()=>{ auto = true; update(); });
   form.addEventListener('reset', ()=>{ auto = true; setTimeout(update, 0); });
-  (function hook(){
-    const orig = window.switchTab;
-    if(typeof orig!=='function'){ setTimeout(hook,60); return; }
-    window.switchTab = function(id){ const r = orig.apply(this, arguments); if(id==='add-trade') update(); return r; };
-  })();
+  tjOn('tj:tab', id=>{ if(id==='add-trade') update(); });
   setInterval(()=>{ const pg=document.querySelector('.page-section.active'); if(pg && pg.id==='add-trade' && !(et && et.value)) update(); }, 60000);
   update();
 })();

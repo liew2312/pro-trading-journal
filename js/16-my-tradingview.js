@@ -39,7 +39,7 @@
   const si=$('tj-chart-symbol'); if(si) si.addEventListener('change',()=>setTimeout(paint,50));
   ['chartHtfUrl','chartBeforeUrl','chartAfterUrl'].forEach(n=>{ const i=document.querySelector('#tradeForm [name="'+n+'"]'); if(i) i.addEventListener('input',paint); });
   const fm=$('tradeForm'); if(fm) fm.addEventListener('reset',()=>setTimeout(paint,0));
-  (function hookTab(){ const o=window.switchTab; if(typeof o!=='function'){ setTimeout(hookTab,60); return; } window.switchTab=function(id){ const r=o.apply(this,arguments); if(id==='chart') setTimeout(paint,50); return r; }; })();
+  tjOn('tj:tab', id=>{ if(id==='chart') setTimeout(paint,50); });
   paint();
 })();
 

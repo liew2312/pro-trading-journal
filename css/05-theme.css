@@ -9,21 +9,20 @@
 [data-theme="dark"][data-accent="red"]{ --brand-tint:rgba(224,72,76,.14); }
 
 /* ขอบโค้งมน นุ่มขึ้น */
-.card-stat,.tj-today,.tj-kpi,.tj-news-next,.calendar-container,.tj-hist-row{border-radius:20px!important;}
+.card-stat,.tj-today,.tj-kpi,.tj-news-next,.tj-hist-row{border-radius:20px!important;}
 .card-stat{box-shadow:0 1px 2px rgba(20,30,20,.03)!important;}
 .form-control,.form-select{border-radius:14px!important;border-width:1px!important;}
 .tj-segctl{border-radius:14px;} .tj-segctl button{border-radius:10px;}
 .btn-primary{border-radius:14px!important;}
-.section-header .icon-wrap,.stat-icon-badge{background:var(--brand-tint)!important;border-radius:14px!important;}
-.section-header .icon-wrap i,.stat-icon-badge i{color:var(--brand)!important;}
+.section-header .icon-wrap{background:var(--brand-tint);border-radius:14px;}
+.section-header .icon-wrap i{color:var(--brand);}
 .tj-side-item.active{background:var(--brand-tint);}
 .tj-side-item.active i{color:var(--brand);}
 .tj-pill.ok{background:var(--brand-tint);color:var(--brand);}
-.tj-chip.active,.tj-histtab.active,.tj-preset.active,.tj-side.active,.tj-view.active{background:var(--brand)!important;border-color:var(--brand)!important;color:var(--on-brand)!important;}
+.tj-chip.active,.tj-histtab.active,.tj-side.active{background:var(--brand)!important;border-color:var(--brand)!important;color:var(--on-brand)!important;}
 .tj-hist-row{padding:12px 14px;}
 .tj-hist-thumb{width:52px;height:52px;border-radius:12px;object-fit:cover;flex-shrink:0;background:var(--panel);border:1px solid var(--border);}
 .tj-hist-ico{border-radius:14px!important;}
-.quote-box{display:none!important;}
 
 /* คำทักทาย */
 .tj-hello{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 2px 16px;}

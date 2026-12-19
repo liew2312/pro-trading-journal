@@ -681,20 +681,12 @@
   // ══════════ hooks ══════════
   function refreshAll(){ try{ renderToday(); }catch(e){ console.error(e); } try{ renderReviewWidgets(); }catch(e){ console.error(e); } try{ renderExtraPerf(); }catch(e){ console.error(e); } try{ formChecks(); }catch(e){} }
   document.addEventListener('tj:rows', refreshAll);
-  (function hookTab(){
-    const orig = window.switchTab;
-    if(typeof orig!=='function'){ setTimeout(hookTab,60); return; }
-    window.switchTab = function(id){ const r = orig.apply(this, arguments);
-      if(id==='add-trade'){ formChecks(); riskCheck(); stopOverlay(); }
-      if(id==='analytics') setTimeout(renderExtraPerf, 40);
-      if(id==='dashboard'){ renderToday(); renderReviewWidgets(); }
-      return r; };
-  })();
-  (function hookDash(){
-    const orig = window.updateDashboardUI;
-    if(typeof orig!=='function'){ setTimeout(hookDash,60); return; }
-    window.updateDashboardUI = function(d){ const r = orig.apply(this, arguments); try{ renderToday(); riskCheck(); renderExtraPerf(); }catch(e){} return r; };
-  })();
+  tjOn('tj:tab', id=>{
+    if(id==='add-trade'){ formChecks(); riskCheck(); stopOverlay(); }
+    if(id==='analytics') setTimeout(renderExtraPerf, 40);
+    if(id==='dashboard'){ renderToday(); renderReviewWidgets(); }
+  });
+  tjOn('tj:metrics', ()=>{ renderToday(); riskCheck(); renderExtraPerf(); });
   buildSetupSelect();
   renderToday();
   setInterval(()=>{ const pg=document.querySelector('.page-section.active'); if(pg && pg.id==='dashboard') renderToday(); }, 60000);

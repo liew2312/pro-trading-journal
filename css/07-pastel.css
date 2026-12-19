@@ -30,13 +30,13 @@
 [data-accent="pastel"] .tj-today-cell .v{font-weight:700;letter-spacing:-.02em;}
 [data-accent="pastel"] .card-stat{border-radius:24px!important;box-shadow:none!important;}
 [data-accent="pastel"] .tj-disc,[data-accent="pastel"] .tj-kpi{border-radius:24px!important;}
-[data-accent="pastel"] .section-header .icon-wrap,[data-accent="pastel"] .stat-icon-badge{background:var(--pj-lime)!important;border-radius:999px!important;}
-[data-accent="pastel"] .section-header .icon-wrap i,[data-accent="pastel"] .stat-icon-badge i{color:var(--ink)!important;}
+[data-accent="pastel"] .section-header .icon-wrap{background:var(--pj-lime);border-radius:999px;}
+[data-accent="pastel"] .section-header .icon-wrap i{color:var(--ink);}
 [data-accent="pastel"] .tj-dots i.ok{background:var(--profit);}
 /* ปุ่มแคปซูลสีดำ + ชิปที่เลือกเป็นสีเขียวมะนาว */
 [data-accent="pastel"] .btn-primary{background:var(--brand)!important;border-color:var(--brand)!important;color:var(--on-brand)!important;border-radius:999px!important;font-weight:600;}
 [data-accent="pastel"] .btn-outline-secondary,[data-accent="pastel"] .btn-light{border-radius:999px!important;}
-[data-accent="pastel"] .tj-chip.active,[data-accent="pastel"] .tj-histtab.active,[data-accent="pastel"] .tj-preset.active,[data-accent="pastel"] .tj-side.active,[data-accent="pastel"] .tj-view.active,[data-accent="pastel"] #tj-hist-head .tj-side.active{background:var(--pj-hi)!important;border-color:var(--pj-hi)!important;color:#15141A!important;}
+[data-accent="pastel"] .tj-chip.active,[data-accent="pastel"] .tj-histtab.active,[data-accent="pastel"] .tj-side.active,[data-accent="pastel"] #tj-hist-head .tj-side.active{background:var(--pj-hi)!important;border-color:var(--pj-hi)!important;color:#15141A!important;}
 [data-accent="pastel"] .tj-hist-tabs .tj-side.active span{background:rgba(21,20,26,.12);}
 [data-accent="pastel"] .tj-hist-row{border-radius:16px!important;}
 [data-accent="pastel"] .tj-accents button.active{border-color:var(--ink);box-shadow:0 0 0 3px var(--pj-hi);}
@@ -95,13 +95,11 @@
 body.tj-hidepnl #pj-hero-dir{filter:blur(6px);}
 /* ระหว่างโหลด: โครงร่างแทนตัวเลข 0.00 */
 @keyframes pjShimmer{0%{background-position:-200px 0}100%{background-position:200px 0}}
-.pj-skel{display:flex;flex-direction:column;gap:10px;padding:6px 0;}
-.pj-skel i,.pj-loading .pj-main-pnl,.pj-loading .pj-main-grid strong{background:linear-gradient(90deg,var(--panel) 0,var(--border) 50%,var(--panel) 100%);background-size:400px 100%;animation:pjShimmer 1.2s linear infinite;border-radius:10px;color:transparent!important;}
-.pj-skel i{display:block;height:14px;}
+.pj-loading .pj-main-pnl,.pj-loading .pj-main-grid strong{background:linear-gradient(90deg,var(--panel) 0,var(--border) 50%,var(--panel) 100%);background-size:400px 100%;animation:pjShimmer 1.2s linear infinite;border-radius:10px;color:transparent!important;}
 .pj-loading .pj-main-pnl{width:62%;}
 [data-accent="pastel"] .pj-loading .pj-main-pnl,[data-accent="pastel"] .pj-loading .pj-main-grid strong{background:linear-gradient(90deg,var(--pj-veil) 0,rgba(255,255,255,.9) 50%,var(--pj-veil) 100%);background-size:400px 100%;}
 [data-theme="dark"][data-accent="pastel"] .pj-loading .pj-main-pnl,[data-theme="dark"][data-accent="pastel"] .pj-loading .pj-main-grid strong{background:linear-gradient(90deg,var(--pj-veil) 0,rgba(255,255,255,.14) 50%,var(--pj-veil) 100%);background-size:400px 100%;}
-@media (prefers-reduced-motion:reduce){ .pj-skel i,.pj-loading .pj-main-pnl,.pj-loading .pj-main-grid strong{animation:none;} }
+@media (prefers-reduced-motion:reduce){ .pj-loading .pj-main-pnl,.pj-loading .pj-main-grid strong{animation:none;} }
 /* สถานะว่าง */
 .pj-empty{background:var(--card-bg);border:1px solid var(--card-border);border-radius:24px;padding:24px;margin-bottom:24px;color:var(--ink);--pj-empty-bg:var(--card-bg);}
 .pj-empty[hidden]{display:none;}
@@ -111,7 +109,6 @@ body.tj-hidepnl #pj-hero-dir{filter:blur(6px);}
 .pj-empty p{font-size:.92rem;line-height:1.6;margin:0 0 18px;} .pj-empty p b{font-weight:600;}
 .pj-empty-btn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--brand);color:var(--on-brand);font:600 .95rem 'Prompt',sans-serif;cursor:pointer;}
 #dashboard.pj-is-empty .row:has(#ai-insights-container),#dashboard.pj-is-empty .row:has(#equityChart){display:none;}
-.pj-insight-none{font-size:.85rem;color:var(--muted);padding:6px 2px;}
 /* ปุ่ม + กลางแถบเมนู (แทนปุ่มลอยที่บังเนื้อหา) */
 .tj-nav-add{flex:none;padding:0 6px!important;background:transparent!important;}
 .tj-nav-add .pj-plus{width:48px;height:48px;border-radius:999px;background:var(--brand);color:var(--on-brand);display:flex;align-items:center;justify-content:center;font-size:1.2rem;transition:transform .12s;}
@@ -144,7 +141,6 @@ body.tj-hidepnl #pj-hero-dir{filter:blur(6px);}
 body.tj-hidepnl .pj-wk b{filter:blur(6px);}
 
 /* ══════════ v42: หน้าสถิติแบ่งแท็บ + ฟอร์มบันทึกออเดอร์ ══════════ */
-.pj-dup-hidden{display:none!important;}
 .pj-tabs{display:flex;gap:4px;background:var(--panel);border-radius:999px;padding:4px;margin:0 0 16px;overflow-x:auto;scrollbar-width:none;}
 .pj-tabs::-webkit-scrollbar{display:none;}
 .pj-tabs button{flex:1 0 auto;border:0;background:transparent;border-radius:999px;padding:9px 14px;font:600 .84rem 'Prompt',sans-serif;color:var(--muted);white-space:nowrap;cursor:pointer;}
@@ -189,8 +185,7 @@ body.tj-hidepnl .pj-perf-hero .big{filter:blur(8px);}
 [data-accent="pastel"] .metric-card .metric-label{color:var(--muted);}
 [data-accent="pastel"]{--pj-short:#8D8B85;}
 [data-theme="dark"][data-accent="pastel"]{--pj-short:#6F6E76;}
-.perf-3-col > div:not(.pj-dup-hidden){flex:1 1 0;}
-@media(max-width:767px){ .perf-3-col > div:not(.pj-dup-hidden){flex:0 0 100%;} }
+@media(max-width:767px){ }
 .tj-hm.pj-hm3 .tj-hm-c{font-size:.62rem;}
 @media(min-width:600px){ .pj-hm-note{display:none;} }
 /* ฟอร์ม: ปุ่มเลือกทิศทาง + ผลลัพธ์ */
