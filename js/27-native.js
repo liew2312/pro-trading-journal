@@ -101,7 +101,7 @@
     try{
       const events = N.upcomingHigh().slice(0, 30).map(e=>{
         const t = N.alertText ? N.alertText(e, 0).title : '';
-        return { t: e.t.getTime(), ccy: e.ccy, title: e.title, hot: t.indexOf('🔥')===0 };
+        return { t: e.t.getTime(), ccy: e.ccy, title: e.title, hot: t.indexOf('🔥')===0, forecast: e.forecast||'', previous: e.previous||'' };
       });
       const ccy = N.selCcy ? N.selCcy() : ['USD'];
       if(!N.state.loaded) return;
