@@ -4,6 +4,7 @@
 //   1) ข่าวแรงก่อนออก (ใช้การตั้งค่าในหน้า News: เปิด/ปิด, กี่นาทีก่อน, โหมดทอง, สกุลเงิน)
 //   2) เตือนจดบันทึก/สรุปวันตอนเย็น (จ.–ศ.)
 //   3) ไม้ที่ยังเปิดค้างนานเกินกำหนด
+// + ล็อกแอปด้วยลายนิ้วมือ/รหัสหน้าจอ และวิดเจ็ตข่าวแรงบนหน้าจอหลัก (ต้องใช้ APK 1.1 ขึ้นไป · ปลั๊กอิน TjNative)
 (function(){
   const C = window.Capacitor;
   if(!C || !C.isNativePlatform || !C.isNativePlatform()) return;
@@ -93,6 +94,21 @@
     });
   }
 
+  // ── วิดเจ็ตข่าว: ส่งข่าวแรงที่จะถึง (ตามตัวกรองหน้าข่าว) ให้แอปเก็บไว้ ──
+  const TJ = P.TjNative;
+  async function syncWidget(){
+    const N = window.tjNews; if(!TJ || !N || !N.upcomingHigh) return;
+    try{
+      const events = N.upcomingHigh().slice(0, 30).map(e=>{
+        const t = N.alertText ? N.alertText(e, 0).title : '';
+        return { t: e.t.getTime(), ccy: e.ccy, title: e.title, hot: t.indexOf('🔥')===0 };
+      });
+      const ccy = N.selCcy ? N.selCcy() : ['USD'];
+      if(!N.state.loaded) return;
+      await TJ.widgetSync({ events, ccy, gold: !!N.state.gold });
+    }catch(e){ console.warn('[NATIVE] widget sync', e); }
+  }
+
   let timer = null, running = false, again = false;
   function reschedule(){ clearTimeout(timer); timer = setTimeout(run, 1500); }
   async function run(){
@@ -105,6 +121,7 @@
         await replaceGroup('daily', dailyList());
         await replaceGroup('stale', staleList());
       }
+      await syncWidget();
     }finally{ running = false; renderStatus(); if(again){ again = false; reschedule(); } }
   }
 
@@ -119,6 +136,17 @@
     };
     if(window._currentUserId) go(); else setTimeout(go, 2500);
   });
+
+  // ── แตะวิดเจ็ต → เปิดหน้าข่าว (deep link com.liewtrade.journal://news) ──
+  function openFromUrl(url){
+    if(!url || url.indexOf('com.liewtrade.journal://news') !== 0) return;
+    const go = ()=>{ try{ switchTab('news'); }catch(_){} };
+    if(window._currentUserId) go(); else setTimeout(go, 2500);
+  }
+  if(P.App){
+    P.App.addListener('appUrlOpen', ev=>openFromUrl(ev && ev.url));
+    P.App.getLaunchUrl().then(l=>openFromUrl(l && l.url)).catch(()=>{});
+  }
 
   // ── ส่วนตั้งค่าในหน้า "ตั้งค่า" ──
   function statusText(){
@@ -153,6 +181,18 @@
           <option value="1">1 ชม.</option><option value="2">2 ชม.</option><option value="4">4 ชม.</option><option value="8">8 ชม.</option><option value="24">1 วัน</option>
         </select>
       </div>
+      <div id="tj-nat-lockbox" style="display:none">
+        <hr class="text-muted opacity-25">
+        <div class="tj-sec-t mb-1"><i class="fa-solid fa-fingerprint me-1"></i> ล็อกแอป</div>
+        <div class="d-flex align-items-center justify-content-between gap-2 py-2">
+          <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="tj-nat-lock"><label class="form-check-label fw-semibold" for="tj-nat-lock">สแกนนิ้ว/ใส่รหัสก่อนเข้าแอป</label></div>
+          <select class="form-select form-select-sm" id="tj-nat-lock-t" style="width:auto" aria-label="ล็อกเมื่อออกจากแอปนานเกิน">
+            <option value="0">ทันที</option><option value="60000">1 นาที</option><option value="300000">5 นาที</option><option value="1800000">30 นาที</option>
+          </select>
+        </div>
+        <div class="tj-lbl" id="tj-nat-lock-note">ใช้ลายนิ้วมือ ใบหน้า หรือรหัสหน้าจอของมือถือ · ตัวเลือกด้านขวา = ล็อกอีกครั้งเมื่อออกจากแอปนานเกินเท่านี้</div>
+        <hr class="text-muted opacity-25">
+      </div>
       <div class="py-2 tj-lbl">เตือนข่าวแรง: เปิด/ปิด และตั้งกี่นาทีก่อนข่าวได้ที่หน้า <a href="#" id="tj-nat-gonews">ข่าว</a></div>
       <div class="d-flex flex-wrap gap-2 pt-1">
         <button type="button" class="btn btn-sm btn-outline-secondary" id="tj-nat-test"><i class="fa-solid fa-bell"></i> ทดสอบแจ้งเตือน</button>
@@ -176,6 +216,17 @@
       if(!(await ensurePerm())) return;
       try{ await LN.schedule({ notifications: [ note(99, '✅ แจ้งเตือนใช้งานได้', 'LiewTrade Journal จะเตือนคุณแบบนี้', new Date(Date.now()+3000), CH.alert, {}) ] }); }catch(e){ alert('ทดสอบไม่สำเร็จ: '+(e.message||e)); }
     });
+    if(TJ){
+      const lock = $('tj-nat-lock'), lt = $('tj-nat-lock-t'), note = $('tj-nat-lock-note');
+      const paint = st=>{ lock.checked = !!st.enabled; lt.value = String(st.timeoutMs); lt.disabled = !st.enabled; if(!st.available && !st.enabled){ lock.disabled = true; note.textContent = 'ตั้งรหัสหน้าจอหรือลายนิ้วมือในมือถือก่อน แล้วกลับมาเปิดตรงนี้'; } };
+      TJ.lockStatus().then(st=>{ $('tj-nat-lockbox').style.display=''; paint(st); }).catch(()=>{});
+      lock.addEventListener('change', async ()=>{
+        const want = lock.checked;
+        try{ paint(want ? await TJ.lockEnable() : await TJ.lockDisable()); }
+        catch(e){ lock.checked = !want; if(e && e.code==='NOT_AVAILABLE') alert(e.message); }
+      });
+      lt.addEventListener('change', async ()=>{ try{ paint(await TJ.lockTimeout({ ms: +lt.value })); }catch(_){} });
+    }
     $('tj-nat-exact').addEventListener('click', async ()=>{ try{ await LN.changeExactNotificationSetting(); }catch(_){} });
     renderStatus();
   }

@@ -290,7 +290,7 @@
   setInterval(()=>{ if(!document.hidden) tick(); }, 1000);
   setInterval(()=>{ checkAlerts(); renderNext(); }, 20000);
   setInterval(()=>{ load(false); }, TTL);
-  window.tjNews = { reload: ()=>load(true), state: st, ccyOfSymbol, alertText, upcomingHigh: ()=>{ const now = Date.now(); return filtered({impact:'High'}).filter(e=>e.t.getTime() > now); } };
+  window.tjNews = { reload: ()=>load(true), state: st, ccyOfSymbol, alertText, selCcy, upcomingHigh: ()=>{ const now = Date.now(); return filtered({impact:'High'}).filter(e=>e.t.getTime() > now); } };
   load(false);
 })();
 
