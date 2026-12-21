@@ -46,6 +46,7 @@ js/                 สคริปต์ (โหลดตามลำดับ�
   25-safety.js        กันข้อมูลหาย: ร่างฟอร์มอัตโนมัติ · ป้ายออฟไลน์ · ข้อความเมื่อบันทึกไม่ผ่านเพราะเน็ต · เตือนสำรองข้อมูลทุก 30 วัน
                       (สำเนาข้อมูลในเครื่องอยู่ใน 02-api.js · ไลบรารี CDN ล็อกเวอร์ชันและเก็บ cache ใน sw.js)
   26-portfolios.js    หลายพอร์ต + พอร์ตเดโม: ปุ่มสลับพอร์ต · แถบโหมดเดโม · จัดการพอร์ต (สร้าง/แก้/รีเซ็ตเดโม/ลบ)
+  27-native.js        เฉพาะแอป Android (APK): แจ้งเตือนในเครื่อง (ข่าวแรง · เตือนจดบันทึกตอนเย็น · ไม้ค้าง) + ส่งไฟล์สำรองผ่านเมนูแชร์
                       (การกรองข้อมูลตามพอร์ตและการบันทึกลงพอร์ตอยู่ใน 02-api.js: window.tjPort)
 
 workers/            โค้ด Cloudflare Worker (ไม่ได้ถูกโหลดโดยแอป — ไว้ก๊อปไปวางใน Cloudflare)
@@ -81,3 +82,12 @@ alter table journal_entries add column if not exists portfolio_id text not null 
 - หน้าภาพรวม: การ์ดวินัยย้ายไปแท็บ "พฤติกรรม" ในหน้าสถิติ · การ์ดข้อสังเกตโชว์เฉพาะเมื่อมีเรื่องให้ดู
 - ฟอร์มแบบเต็ม: ช่องละเอียด (TF · Confluence · อารมณ์ · MAE/MFE · ภาพ HTF) พับไว้ใต้ปุ่ม "แสดงช่องละเอียด"
 - โค้ด: ไฟล์ต่างๆ ฟัง event กลางแทนการห่อฟังก์ชันซ้อนกัน — `tjOn('tj:tab', fn)` · `tjOn('tj:beforetab', fn)` · `tjOn('tj:metrics', fn)` · `tjOn('tj:modal', fn)` (ประกาศใน 03-app.js)
+
+## แอป Android (APK)
+
+แอป APK (Capacitor) เปิดเว็บนี้จาก GitHub Pages อยู่ข้างใน → push เว็บใหม่แล้วแอปในมือถืออัปเดตตามเอง ไม่ต้องลง APK ใหม่
+โปรเจกต์ Android อยู่นอก repo นี้ (มีกุญแจเซ็นแอป ห้ามขึ้น GitHub)
+
+- ล็อกอิน Google ในแอป: เปิด Chrome Custom Tab แล้วกลับเข้าแอปทาง `com.liewtrade.journal://auth` (js/04-auth.js)
+  ต้องเพิ่ม URL นี้ใน Supabase › Authentication › URL Configuration › Redirect URLs
+- แจ้งเตือน: js/27-native.js ตั้งเวลาล่วงหน้าในเครื่องด้วย @capacitor/local-notifications (เด้งได้แม้ปิดแอป)

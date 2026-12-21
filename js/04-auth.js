@@ -2,7 +2,39 @@
   const { SUPABASE_URL, SUPABASE_ANON_KEY } = window.SUPABASE_CONFIG;
   const sbAuth = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  // ── แอป Android (Capacitor): Google ไม่ยอมให้ล็อกอินใน WebView → เปิด Chrome Custom Tab แล้วรับ session กลับทาง deep link ──
+  const _cap = window.Capacitor;
+  const IS_NATIVE = !!(_cap && _cap.isNativePlatform && _cap.isNativePlatform());
+  const NATIVE_REDIRECT = 'com.liewtrade.journal://auth';
+  async function _nativeAuthFromUrl(url) {
+    if (!url || url.indexOf(NATIVE_REDIRECT) !== 0) return false;
+    try { await _cap.Plugins.Browser.close(); } catch (e) {}
+    const q = new URLSearchParams((url.split('?')[1] || '').split('#')[0]);
+    const h = new URLSearchParams(url.split('#')[1] || '');
+    const err = q.get('error_description') || h.get('error_description');
+    if (err) { alert('เข้าสู่ระบบไม่สำเร็จ: ' + err); return true; }
+    let res = null;
+    if (q.get('code')) res = await sbAuth.auth.exchangeCodeForSession(q.get('code'));
+    else if (h.get('access_token')) res = await sbAuth.auth.setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token') });
+    if (res && res.error) { alert('เข้าสู่ระบบไม่สำเร็จ: ' + res.error.message); return true; }
+    window.location.reload();
+    return true;
+  }
+  if (IS_NATIVE && _cap.Plugins && _cap.Plugins.App) {
+    _cap.Plugins.App.addListener('appUrlOpen', function (ev) { _nativeAuthFromUrl(ev && ev.url); });
+    try { const l = await _cap.Plugins.App.getLaunchUrl(); if (l && l.url && await _nativeAuthFromUrl(l.url)) return; } catch (e) {}
+  }
+
   window._signInWithGoogle = async function() {
+    if (IS_NATIVE) {
+      const { data, error } = await sbAuth.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: NATIVE_REDIRECT, skipBrowserRedirect: true }
+      });
+      if (error) { alert('เข้าสู่ระบบไม่สำเร็จ: ' + error.message); return; }
+      await _cap.Plugins.Browser.open({ url: data.url });
+      return;
+    }
     const { error } = await sbAuth.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin + window.location.pathname }
