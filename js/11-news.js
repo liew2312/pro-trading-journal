@@ -198,21 +198,26 @@
   function tick(){
     document.querySelectorAll('[data-cd]').forEach(el=>{ el.textContent = cdText(+el.dataset.cd - Date.now()); });
   }
-  function renderAll(){ renderControls(); renderList(); renderNext(); formWarn(); }
+  function renderAll(){ renderControls(); renderList(); renderNext(); formWarn(); try{ document.dispatchEvent(new CustomEvent('tj:news')); }catch(_){} }
 
   // ── แจ้งเตือน ──
   function alertStatus(){
     const el = $('tj-news-alert-status'); if(!el) return;
     if(!st.alertOn){ el.textContent=''; return; }
+    if(window.tjNative){ el.textContent = window.tjNative.perm()==='granted' ? '✓ แอปจะเด้งเตือนแม้ปิดแอปอยู่' : window.tjNative.statusText(); return; }
     if(!('Notification' in window)) el.textContent = 'อุปกรณ์นี้ไม่รองรับการแจ้งเตือน — จะแสดงแถบเตือนในแอปแทน';
     else if(Notification.permission==='granted') el.textContent = '✓ เปิดการแจ้งเตือนแล้ว';
     else if(Notification.permission==='denied') el.textContent = 'เบราว์เซอร์บล็อกการแจ้งเตือน — จะแสดงแถบเตือนในแอปแทน (เปิดได้ในตั้งค่าเว็บไซต์)';
     else el.textContent = 'รอการอนุญาตแจ้งเตือน';
   }
-  async function notify(e){
-    const mins = Math.max(0, Math.round((e.t.getTime()-Date.now())/60000));
+  function alertText(e, mins){
     const title = (goldTier(e)===1 ? '🔥 ' : '') + `${st.gold?'ข่าวทอง':'ข่าวแรง'}อีก ${mins} นาที: ${e.ccy}`;
     const body = `${e.title} · ${fmtTime(e.t)} น.${e.forecast?' · คาด '+e.forecast:''}${e.previous?' · ก่อนหน้า '+e.previous:''}`;
+    return { title, body };
+  }
+  async function notify(e){
+    const mins = Math.max(0, Math.round((e.t.getTime()-Date.now())/60000));
+    const { title, body } = alertText(e, mins);
     banner(title, body);
     try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(_){}
     if(!('Notification' in window) || Notification.permission!=='granted') return;
@@ -273,17 +278,19 @@
   $('tj-news-refresh') && $('tj-news-refresh').addEventListener('click', ()=>{ const l=$('tj-news-list'); if(l) l.innerHTML='<div class="tj-empty"><i class="fa-solid fa-spinner fa-spin"></i><div>กำลังโหลดข่าว...</div></div>'; load(true); });
   $('tj-news-alert-on') && $('tj-news-alert-on').addEventListener('change', async ev=>{
     st.alertOn = ev.target.checked; store.set('tj_news_alert_on', st.alertOn);
-    if(st.alertOn && 'Notification' in window && Notification.permission==='default'){ try{ await Notification.requestPermission(); }catch(_){} }
+    if(st.alertOn && window.tjNative){ await window.tjNative.ensurePerm(); }
+    else if(st.alertOn && 'Notification' in window && Notification.permission==='default'){ try{ await Notification.requestPermission(); }catch(_){} }
+    document.dispatchEvent(new CustomEvent('tj:news'));
     alertStatus(); checkAlerts();
   });
-  $('tj-news-alert-min') && $('tj-news-alert-min').addEventListener('change', ev=>{ st.alertMin = +ev.target.value||15; store.set('tj_news_alert_min', st.alertMin); checkAlerts(); });
+  $('tj-news-alert-min') && $('tj-news-alert-min').addEventListener('change', ev=>{ st.alertMin = +ev.target.value||15; store.set('tj_news_alert_min', st.alertMin); checkAlerts(); document.dispatchEvent(new CustomEvent('tj:news')); });
   document.addEventListener('tj:rows', ()=>{ if(!st.ccy) renderAll(); else renderList(); });
   tjOn('tj:tab', id=>{ if(id==='news'){ renderAll(); if(!st.updated || Date.now()-st.updated.getTime() > TTL) load(false); } if(id==='add-trade') formWarn(); });
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ if(!st.updated || Date.now()-st.updated.getTime() > TTL) load(false); checkAlerts(); renderNext(); } });
   setInterval(()=>{ if(!document.hidden) tick(); }, 1000);
   setInterval(()=>{ checkAlerts(); renderNext(); }, 20000);
   setInterval(()=>{ load(false); }, TTL);
-  window.tjNews = { reload: ()=>load(true), state: st, ccyOfSymbol };
+  window.tjNews = { reload: ()=>load(true), state: st, ccyOfSymbol, alertText, upcomingHigh: ()=>{ const now = Date.now(); return filtered({impact:'High'}).filter(e=>e.t.getTime() > now); } };
   load(false);
 })();
 
