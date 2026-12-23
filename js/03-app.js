@@ -87,11 +87,11 @@ function updateDashboardUI(data) {
 
   renderStatsList('pair-stats-container', data.pairStats);
   renderStatsList('setup-stats-container', data.setupStats);
-  renderEquityChart(data.equityLabels, data.equityData);
+  renderEquityChart(data.equityLabels, data.equityData, data.equityDD);
   tjEmit('tj:metrics', data);
 }
 
-function renderEquityChart(labels, dataPoints) {
+function renderEquityChart(labels, dataPoints, drawdownData) {
   const ctx = document.getElementById('equityChart').getContext('2d');
   if (equityChartInstance) { equityChartInstance.destroy(); }
   const _cs = getComputedStyle(document.documentElement);
@@ -101,12 +101,7 @@ function renderEquityChart(labels, dataPoints) {
   Chart.defaults.color = _cs.getPropertyValue('--muted').trim() || '#9C9CA4';
   Chart.defaults.font.family = "'Prompt', sans-serif";
 
-  // 1. คำนวณค่า Drawdown (หาจุดสูงสุดที่เคยทำได้ แล้วลบด้วยค่าปัจจุบัน)
-  let maxEquity = -Infinity;
-  let drawdownData = dataPoints.map(val => {
-      if (val > maxEquity) maxEquity = val;
-      return val - maxEquity; // จะได้ค่าเป็น 0 หรือติดลบ (Absolute Drawdown)
-  });
+  // Drawdown (0 หรือติดลบ) คำนวณมาจาก 02-api.js — ไม่นับการฝาก/ถอนเงิน
 
   // แกน X: แสดงเฉพาะวัน/เดือน (ตัดเวลา) และไม่ซ้ำวันเดิม
   const _mob = window.innerWidth < 600;
