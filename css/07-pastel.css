@@ -222,7 +222,4 @@ body{padding-top:calc(14px + env(safe-area-inset-top));}
 .pj-period-slot:empty{display:none;}
 #analytics .tj-page-head{flex-wrap:wrap;gap:10px;}
 #analytics .tj-page-head .pj-period-slot{margin:0 0 0 auto;}
-.pj-period-slot .tj-month-pill{padding:6px 12px;gap:6px;}
-.pj-period-slot .tj-month-pill select{font-size:.86rem;max-width:96px;}
-.pj-period-slot .tj-month-pill i{font-size:.8rem!important;color:var(--ink)!important;}
 [data-accent="pastel"] .pj-period-slot .tj-month-pill{background:var(--card-bg);border-color:var(--card-border);}

@@ -42,17 +42,17 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
   
-  <script src="js/00-hand-icons.js?v=2026-12-21-v75"></script>
-  <link rel="stylesheet" href="css/01-base.css?v=2026-12-21-v75">
-  <link rel="stylesheet" href="css/02-analytics.css?v=2026-12-21-v75">
-  <link rel="stylesheet" href="css/03-layout.css?v=2026-12-21-v75">
-  <link rel="stylesheet" href="css/04-discipline.css?v=2026-12-21-v75">
-  <link rel="stylesheet" href="css/05-theme.css?v=2026-12-21-v75">
-  <link rel="stylesheet" href="css/06-components.css?v=2026-12-21-v75">
-  <link rel="stylesheet" href="css/07-pastel.css?v=2026-12-21-v75">
-  <link rel="stylesheet" href="css/08-extras.css?v=2026-12-21-v75">
-  <link rel="stylesheet" href="css/09-pop.css?v=2026-12-21-v75">
-  <link rel="stylesheet" href="css/10-portfolios.css?v=2026-12-21-v75">
+  <script src="js/00-hand-icons.js?v=2026-12-23-v76"></script>
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-23-v76">
+  <link rel="stylesheet" href="css/02-analytics.css?v=2026-12-23-v76">
+  <link rel="stylesheet" href="css/03-layout.css?v=2026-12-23-v76">
+  <link rel="stylesheet" href="css/04-discipline.css?v=2026-12-23-v76">
+  <link rel="stylesheet" href="css/05-theme.css?v=2026-12-23-v76">
+  <link rel="stylesheet" href="css/06-components.css?v=2026-12-23-v76">
+  <link rel="stylesheet" href="css/07-pastel.css?v=2026-12-23-v76">
+  <link rel="stylesheet" href="css/08-extras.css?v=2026-12-23-v76">
+  <link rel="stylesheet" href="css/09-pop.css?v=2026-12-23-v76">
+  <link rel="stylesheet" href="css/10-portfolios.css?v=2026-12-23-v76">
 </head>
 <body>
 
@@ -89,8 +89,11 @@
       </a>
       <div class="tj-topbar-actions">
         <div class="tj-month-pill" id="tj-period">
-          <i class="fa-solid fa-calendar-days"></i>
-          <select id="tj-range" aria-label="ช่วงเวลา">
+          <button type="button" class="tj-per-nav" id="tj-per-prev" aria-label="เดือนก่อนหน้า"><i class="fa-solid fa-chevron-left"></i></button>
+          <button type="button" class="tj-per-btn" id="tj-per-btn" aria-haspopup="dialog" aria-expanded="false"><span id="tj-per-label"></span><i class="fa-solid fa-chevron-down"></i></button>
+          <button type="button" class="tj-per-nav" id="tj-per-next" aria-label="เดือนถัดไป"><i class="fa-solid fa-chevron-right"></i></button>
+          <!-- ตัวเก็บค่าช่วงเวลา (ซ่อน) ให้โค้ดส่วนอื่นอ่าน · หน้าจอจริงคือปุ่มด้านบน + ป๊อปอัปใน 07-filters.js -->
+          <select id="tj-range" hidden>
             <option value="today">วันนี้</option>
             <option value="week">สัปดาห์นี้</option>
             <option value="month" selected>เลือกเดือน / ปี</option>
@@ -98,14 +101,14 @@
             <option value="90d">90 วันล่าสุด</option>
             <option value="all">ทั้งหมด</option>
           </select>
-          <select id="filter-month" aria-label="เลือกเดือน">
+          <select id="filter-month" hidden>
             <option value="all">ทั้งปี</option>
             <option value="1">ม.ค.</option><option value="2">ก.พ.</option><option value="3">มี.ค.</option>
             <option value="4">เม.ย.</option><option value="5">พ.ค.</option><option value="6">มิ.ย.</option>
             <option value="7">ก.ค.</option><option value="8">ส.ค.</option><option value="9">ก.ย.</option>
             <option value="10">ต.ค.</option><option value="11">พ.ย.</option><option value="12">ธ.ค.</option>
           </select>
-          <select id="filter-year" aria-label="เลือกปี"></select>
+          <select id="filter-year" hidden></select>
         </div>
         <button class="tj-icon-btn" onclick="toggleDarkMode()" title="สลับธีม (Light / Dark)"><i class="fa-solid fa-circle-half-stroke"></i></button>
       </div>
@@ -1086,32 +1089,32 @@
   
   
 
-  <script src="js/01-config.js?v=2026-12-21-v75"></script>
-  <script src="js/02-api.js?v=2026-12-21-v75"></script>
-  <script src="js/03-app.js?v=2026-12-21-v75"></script>
-  <script src="js/04-auth.js?v=2026-12-21-v75"></script>
-  <script src="js/05-theme.js?v=2026-12-21-v75"></script>
-  <script src="js/06-pwa.js?v=2026-12-21-v75"></script>
-  <script src="js/07-filters.js?v=2026-12-21-v75"></script>
-  <script src="js/08-calendar-performance.js?v=2026-12-21-v75"></script>
-  <script src="js/09-chart-page.js?v=2026-12-21-v75"></script>
-  <script src="js/10-session.js?v=2026-12-21-v75"></script>
-  <script src="js/11-news.js?v=2026-12-21-v75"></script>
-  <script src="js/12-discipline.js?v=2026-12-21-v75"></script>
-  <script src="js/13-trade-form.js?v=2026-12-21-v75"></script>
-  <script src="js/14-dashboard.js?v=2026-12-21-v75"></script>
-  <script src="js/15-profile.js?v=2026-12-21-v75"></script>
-  <script src="js/16-my-tradingview.js?v=2026-12-21-v75"></script>
-  <script src="js/17-pastel-ui.js?v=2026-12-21-v75"></script>
-  <script src="js/18-timeframe.js?v=2026-12-21-v75"></script>
-  <script src="js/19-open-trades.js?v=2026-12-21-v75"></script>
-  <script src="js/20-price-questions.js?v=2026-12-21-v75"></script>
-  <script src="js/21-insights.js?v=2026-12-21-v75"></script>
-  <script src="js/22-pre-trade.js?v=2026-12-21-v75"></script>
-  <script src="js/23-setup-examples.js?v=2026-12-21-v75"></script>
-  <script src="js/24-emotions.js?v=2026-12-21-v75"></script>
-  <script src="js/25-safety.js?v=2026-12-21-v75"></script>
-  <script src="js/26-portfolios.js?v=2026-12-21-v75"></script>
-  <script src="js/27-native.js?v=2026-12-21-v75"></script>
+  <script src="js/01-config.js?v=2026-12-23-v76"></script>
+  <script src="js/02-api.js?v=2026-12-23-v76"></script>
+  <script src="js/03-app.js?v=2026-12-23-v76"></script>
+  <script src="js/04-auth.js?v=2026-12-23-v76"></script>
+  <script src="js/05-theme.js?v=2026-12-23-v76"></script>
+  <script src="js/06-pwa.js?v=2026-12-23-v76"></script>
+  <script src="js/07-filters.js?v=2026-12-23-v76"></script>
+  <script src="js/08-calendar-performance.js?v=2026-12-23-v76"></script>
+  <script src="js/09-chart-page.js?v=2026-12-23-v76"></script>
+  <script src="js/10-session.js?v=2026-12-23-v76"></script>
+  <script src="js/11-news.js?v=2026-12-23-v76"></script>
+  <script src="js/12-discipline.js?v=2026-12-23-v76"></script>
+  <script src="js/13-trade-form.js?v=2026-12-23-v76"></script>
+  <script src="js/14-dashboard.js?v=2026-12-23-v76"></script>
+  <script src="js/15-profile.js?v=2026-12-23-v76"></script>
+  <script src="js/16-my-tradingview.js?v=2026-12-23-v76"></script>
+  <script src="js/17-pastel-ui.js?v=2026-12-23-v76"></script>
+  <script src="js/18-timeframe.js?v=2026-12-23-v76"></script>
+  <script src="js/19-open-trades.js?v=2026-12-23-v76"></script>
+  <script src="js/20-price-questions.js?v=2026-12-23-v76"></script>
+  <script src="js/21-insights.js?v=2026-12-23-v76"></script>
+  <script src="js/22-pre-trade.js?v=2026-12-23-v76"></script>
+  <script src="js/23-setup-examples.js?v=2026-12-23-v76"></script>
+  <script src="js/24-emotions.js?v=2026-12-23-v76"></script>
+  <script src="js/25-safety.js?v=2026-12-23-v76"></script>
+  <script src="js/26-portfolios.js?v=2026-12-23-v76"></script>
+  <script src="js/27-native.js?v=2026-12-23-v76"></script>
 </body>
 </html>

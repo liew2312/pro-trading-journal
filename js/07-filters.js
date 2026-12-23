@@ -110,14 +110,24 @@
     const cur = new Date().getFullYear(), set = new Set([cur]);
     (rows||[]).forEach(r=>{ const y = new Date(r.created_at).getFullYear(); if(y>2000 && y<=cur+1) set.add(y); });
     const want = ys.value || String(cur);
+    if(want!=='all') set.add(+want);   // ปีที่กำลังดูอยู่ต้องไม่หายไปตอนข้อมูลโหลดเสร็จ
     const list = [...set].sort((a,b)=>b-a);
     const html = list.map(y=>'<option value="'+y+'">'+y+'</option>').join('') + '<option value="all">ทุกปี</option>';
     if(ys.innerHTML !== html){ ys.innerHTML = html; ys.value = [...ys.options].some(o=>o.value===want) ? want : String(cur); }
   }
+  // ปีที่ยังไม่มีเทรดก็เลือกดูได้ → เติมตัวเลือกให้ก่อนตั้งค่า
+  function ensureYear(y){
+    const ys = $r('filter-year'); y = String(y);
+    if(![...ys.options].some(o=>o.value===y)) ys.insertBefore(new Option(y, y), ys.firstChild);
+  }
   function syncRange(){
-    const mode = ($r('tj-range')||{}).value || 'month', isMonth = mode==='month';
-    ['filter-month','filter-year'].forEach(id=>{ const el=$r(id); if(el) el.hidden = !isMonth; });
+    const rs = $r('tj-range'), fm = $r('filter-month'), fy = $r('filter-year'), mode = rs.value;
+    const isMonth = mode==='month', whole = isMonth && fm.value==='all';
     const p = $r('tj-period'); if(p) p.dataset.mode = mode;
+    $r('tj-per-label').textContent = !isMonth ? rs.options[rs.selectedIndex].text
+      : (whole ? 'ทั้งปี ' : fm.options[fm.selectedIndex].text+' ')+fy.value;
+    // ลูกศรเลื่อนทีละเดือน (หรือทีละปีเมื่อดูทั้งปี) · ช่วงแบบอื่นไม่มีก่อนหน้า/ถัดไป
+    [['tj-per-prev','ก่อนหน้า'],['tj-per-next','ถัดไป']].forEach(([id,t])=>{ const b=$r(id); b.hidden = !isMonth; b.setAttribute('aria-label', (whole?'ปี':'เดือน')+t); });
   }
   function dayLabel(k){ const p = String(k).split('-'); return 'วันที่ '+(+p[2])+'/'+(+p[1])+'/'+p[0]; }
   window.tjSetRange = function(mode, day){
@@ -130,19 +140,72 @@
     rs.value = mode;
     window._globalFilter.preset = mode==='month' ? 'all' : mode;
     if(mode!=='month'){ $r('filter-month').value='all'; $r('filter-year').value='all'; }
-    else if($r('filter-year').value==='all' && $r('filter-month').value!=='all') $r('filter-year').value=String(new Date().getFullYear());
     syncRange(); if(typeof loadAllData==='function') loadAllData();
   };
+  function setMonth(y, m){   // m = 1–12 หรือ 'all' (ทั้งปี)
+    ensureYear(y); $r('filter-year').value = String(y); $r('filter-month').value = String(m);
+    window.tjSetRange('month');
+  }
+  function stepPeriod(dir){
+    const y = +$r('filter-year').value, m = $r('filter-month').value;
+    if(m==='all') return setMonth(y+dir, 'all');
+    const d = new Date(y, +m-1+dir, 1); setMonth(d.getFullYear(), d.getMonth()+1);
+  }
+
+  // ── ป๊อปอัปเลือกเดือน (v76): แถวปี · ตาราง 12 เดือน · เดือนนี้ · ช่วงเวลาลัด ──
+  let pop = null, popY = 0;
+  function closePop(refocus){
+    if(!pop) return;
+    pop.remove(); pop = null;
+    const btn = $r('tj-per-btn'); btn.setAttribute('aria-expanded','false'); if(refocus) btn.focus();
+  }
+  function paintPop(){
+    const mode = $r('tj-range').value, fm = $r('filter-month'), isMonth = mode==='month', sameY = isMonth && +$r('filter-year').value===popY;
+    const now = new Date(), nowM = popY===now.getFullYear() ? String(now.getMonth()+1) : '';
+    const btn = (attr, text, on, cls) => '<button type="button" '+attr+' class="'+(cls||'')+(on?' on':'')+'" aria-pressed="'+!!on+'">'+text+'</button>';
+    const months = [...fm.options].filter(o=>o.value!=='all');
+    const ranges = [...$r('tj-range').options].filter(o=>o.value!=='month' && o.value!=='day');
+    pop.innerHTML = '<div class="tj-per-year"><button type="button" data-y="-1" aria-label="ปีก่อนหน้า"><i class="fa-solid fa-chevron-left"></i></button><b aria-live="polite">ปี '+popY+'</b><button type="button" data-y="1" aria-label="ปีถัดไป"><i class="fa-solid fa-chevron-right"></i></button></div>'
+      + '<div class="tj-per-grid">'+months.map(o=>btn('data-m="'+o.value+'"', o.text, sameY && fm.value===o.value, o.value===nowM?'now':'')).join('')+'</div>'
+      + '<div class="tj-per-two">'+btn('data-now', 'เดือนนี้')+btn('data-m="all"', 'ทั้งปี '+popY, sameY && fm.value==='all')+'</div>'
+      + '<div class="tj-per-quick">'+ranges.map(o=>btn('data-r="'+o.value+'"', o.text, mode===o.value)).join('')+'</div>';
+  }
+  function placePop(){
+    if(!pop) return;
+    const r = $r('tj-period').getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8))+'px';
+    pop.style.top = Math.max(8, Math.min(r.bottom + 8, window.innerHeight - h - 8))+'px';
+  }
+  function openPop(){
+    popY = +$r('filter-year').value || new Date().getFullYear();   // 'all' → ปีนี้
+    pop = document.createElement('div'); pop.className = 'tj-per-pop print-hide';
+    pop.setAttribute('role','dialog'); pop.setAttribute('aria-label','เลือกช่วงเวลา');
+    pop.addEventListener('click', e=>{
+      e.stopPropagation();   // แถวปีวาดใหม่ ปุ่มเดิมหลุดจาก DOM → อย่าให้ตัวปิดเมื่อกดข้างนอกเข้าใจผิด
+      const b = e.target.closest('button'); if(!b) return;
+      if(b.dataset.y){ popY += +b.dataset.y; paintPop(); pop.querySelector('[data-y="'+b.dataset.y+'"]').focus(); return; }
+      closePop(true);
+      if(b.dataset.r) window.tjSetRange(b.dataset.r);
+      else if(b.dataset.m) setMonth(popY, b.dataset.m);
+      else { const n = new Date(); setMonth(n.getFullYear(), n.getMonth()+1); }
+    });
+    document.body.appendChild(pop); paintPop(); placePop();
+    $r('tj-per-btn').setAttribute('aria-expanded','true');
+    (pop.querySelector('.on') || pop.querySelector('[data-now]')).focus({preventScroll:true});
+  }
+
   function wireRange(){
     const rs=$r('tj-range'), fm=$r('filter-month'), fy=$r('filter-year'); if(!rs||!fm||!fy) return;
     fillYears([]);
     const now = new Date(); fm.value = String(now.getMonth()+1); fy.value = String(now.getFullYear());
-    rs.addEventListener('change', ()=>{
-      if(rs.value==='month'){ fm.value = String(new Date().getMonth()+1); fy.value = String(new Date().getFullYear()); }
-      window.tjSetRange(rs.value, window._globalFilter.day);
-    });
-    fm.addEventListener('change', ()=>{ if(fm.value!=='all' && fy.value==='all') fy.value=String(new Date().getFullYear()); loadAllData(); });
-    fy.addEventListener('change', ()=>loadAllData());
+    $r('tj-per-prev').addEventListener('click', ()=>stepPeriod(-1));
+    $r('tj-per-next').addEventListener('click', ()=>stepPeriod(1));
+    $r('tj-per-btn').addEventListener('click', ()=> pop ? closePop() : openPop());
+    document.addEventListener('click', e=>{ if(pop && !$r('tj-period').contains(e.target)) closePop(); });
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape') closePop(true); });
+    window.addEventListener('resize', placePop);
+    window.addEventListener('scroll', placePop, {passive:true});
+    tjOn('tj:tab', ()=>closePop());
     document.addEventListener('tj:rows', ()=>fillYears(window._tjRows));
     syncRange();
   }
