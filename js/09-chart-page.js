@@ -27,7 +27,7 @@
   function linkInput(slot){ return document.querySelector('#tradeForm [name="'+LINK_NAME[slot]+'"]'); }
   function linkCard(slot, url){
     const src = imgSrc(url); if(!src) return '';
-    return `<div class="tj-shot"><img src="${esc(src)}" alt="ภาพ ${SLOT_LABEL[slot]}" onerror="this.style.display='none'"><div class="cap"><span>${SLOT_LABEL[slot]} · ลิงก์ TradingView</span><button type="button" title="ลบลิงก์" onclick="tjClearShot('${slot}')"><i class="fa-solid fa-xmark"></i></button></div></div>`;
+    return `<div class="tj-shot"><img src="${esc(src)}" alt="ภาพ ${SLOT_LABEL[slot]}" onerror="this.style.display='none'"><div class="cap"><span>${SLOT_LABEL[slot]} · ลิงก์ ${/openmarket\.xyz/i.test(url)?'Openmarket':'TradingView'}</span><button type="button" title="ลบลิงก์" onclick="tjClearShot('${slot}')"><i class="fa-solid fa-xmark"></i></button></div></div>`;
   }
   function slotCard(s, big){ const f=slotFile(s); if(f) return shotCard(s,f,big); const li=linkInput(s); return (li && li.value) ? linkCard(s, li.value.trim()) : ''; }
   function renderShots(){
@@ -199,11 +199,14 @@
       if(!trade || trade.type==='Deposit' || trade.type==='Withdraw') return;
       const tfs = (()=>{ const c=String(trade.confluences||''); return { h:(/HTF:(\w+)/.exec(c)||[])[1], l:(/LTF:(\w+)/.exec(c)||[])[1] }; })();
       [['HTF'+(tfs.h?' · '+tfs.h:' (ภาพรวม)'), trade.chartHtf], ['จุดเข้า'+(tfs.l?' · '+tfs.l:' (LTF)'), trade.chartBefore], ['หลังปิด', trade.chartAfter]].forEach(([lbl,u])=>{
-        const src = imgSrc(u); if(!src) return;
+        const share = !!(window.tjOpenmarket && window.tjOpenmarket.isShare(u));
+        const src = share ? '' : imgSrc(u); if(!src && !share) return;
         const fig = document.createElement('figure');
         fig.innerHTML = `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(lbl)}" loading="lazy"></a><figcaption>${esc(lbl)}</figcaption>`;
-        fig.querySelector('img').addEventListener('error',()=>fig.remove());
+        const img = fig.querySelector('img');
         host.appendChild(fig);
+        if(share){ img.removeAttribute('src'); window.tjOpenmarket.resolve(u).then(s=>{ if(s) img.src = s; else fig.querySelector('a').textContent = 'เปิดกราฟใน Openmarket'; }); }
+        else img.addEventListener('error',()=>fig.remove());
       });
   });
 
@@ -309,14 +312,15 @@
   async function useTvLink(slot){
     let txt = '';
     try{ if(navigator.clipboard && navigator.clipboard.readText) txt = await navigator.clipboard.readText(); }catch(e){}
-    if(!/tradingview\.com\/x\//.test(txt||'')) txt = window.prompt('วางลิงก์ภาพจาก TradingView (เช่น https://www.tradingview.com/x/AbCd1234/)', txt||'') || '';
+    if(!/tradingview\.com\/x\/|(share|snapshots)\.openmarket\.xyz\//.test(txt||'')) txt = window.prompt('วางลิงก์ภาพจาก TradingView หรือ Openmarket (เช่น https://share.openmarket.xyz/…)', txt||'') || '';
     txt = txt.trim();
     if(!txt) return;
     const m = /https?:\/\/[^\s]+/.exec(txt); if(m) txt = m[0];
     if(!/^https?:\/\//.test(txt)){ toast('ลิงก์ไม่ถูกต้อง'); return; }
     const li = linkInput(slot); if(li) li.value = txt;
     window._tjShots[slot]=null; const inp=$(slot); if(inp) inp.value='';
-    renderShots(); toast('ใส่ลิงก์ภาพ '+SLOT_LABEL[slot]+' แล้ว ✓');
+    if(li) li.dispatchEvent(new Event('input', { bubbles:true })); else renderShots();
+    toast('ใส่ลิงก์ภาพ '+SLOT_LABEL[slot]+' แล้ว ✓');
   }
   window.tjUseTvLink = useTvLink; window.tjChartState = ()=>({ sym: curSym(), tf: curTf() });
   function showPill(slot){

@@ -42,17 +42,17 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
   
-  <script src="js/00-hand-icons.js?v=2026-12-23-v77"></script>
-  <link rel="stylesheet" href="css/01-base.css?v=2026-12-23-v77">
-  <link rel="stylesheet" href="css/02-analytics.css?v=2026-12-23-v77">
-  <link rel="stylesheet" href="css/03-layout.css?v=2026-12-23-v77">
-  <link rel="stylesheet" href="css/04-discipline.css?v=2026-12-23-v77">
-  <link rel="stylesheet" href="css/05-theme.css?v=2026-12-23-v77">
-  <link rel="stylesheet" href="css/06-components.css?v=2026-12-23-v77">
-  <link rel="stylesheet" href="css/07-pastel.css?v=2026-12-23-v77">
-  <link rel="stylesheet" href="css/08-extras.css?v=2026-12-23-v77">
-  <link rel="stylesheet" href="css/09-pop.css?v=2026-12-23-v77">
-  <link rel="stylesheet" href="css/10-portfolios.css?v=2026-12-23-v77">
+  <script src="js/00-hand-icons.js?v=2026-12-23-v78"></script>
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-23-v78">
+  <link rel="stylesheet" href="css/02-analytics.css?v=2026-12-23-v78">
+  <link rel="stylesheet" href="css/03-layout.css?v=2026-12-23-v78">
+  <link rel="stylesheet" href="css/04-discipline.css?v=2026-12-23-v78">
+  <link rel="stylesheet" href="css/05-theme.css?v=2026-12-23-v78">
+  <link rel="stylesheet" href="css/06-components.css?v=2026-12-23-v78">
+  <link rel="stylesheet" href="css/07-pastel.css?v=2026-12-23-v78">
+  <link rel="stylesheet" href="css/08-extras.css?v=2026-12-23-v78">
+  <link rel="stylesheet" href="css/09-pop.css?v=2026-12-23-v78">
+  <link rel="stylesheet" href="css/10-portfolios.css?v=2026-12-23-v78">
 </head>
 <body>
 
@@ -711,7 +711,7 @@
             <label class="form-label fw-bold mb-1"><i class="fa-solid fa-layer-group me-2"></i> ภาพ HTF (ภาพรวม) <span class="tj-htf-tf" id="tj-htf-tf"></span></label>
             <div class="small text-muted mb-3">ไม่บังคับ · ใส่เมื่อเทรนด์หรือโซนบน TF ใหญ่เป็นเหตุผลหลักในการเข้า</div>
             <div class="tj-htf-warn" id="tj-htf-warn" hidden></div>
-            <input type="url" class="form-control mb-3" name="chartHtfUrl" placeholder="วางลิงก์ TradingView ที่นี่...">
+            <input type="url" class="form-control mb-3" name="chartHtfUrl" placeholder="วางลิงก์ TradingView หรือ Openmarket ที่นี่...">
             <div class="d-flex align-items-center mb-3">
               <hr class="flex-grow-1 m-0 opacity-25"><span class="px-3 text-muted small fw-bold">หรือ อัปโหลด / วางรูป (Ctrl+V)</span><hr class="flex-grow-1 m-0 opacity-25">
             </div>
@@ -721,7 +721,7 @@
 
           <div class="upload-box mb-4" data-slot="fileBefore">
             <label class="form-label text-primary fw-bold mb-3"><i class="fa-solid fa-image me-2"></i> ภาพจุดเข้า (LTF) <span class="tj-htf-tf" id="tj-ltf-tf"></span></label>
-            <input type="url" class="form-control mb-3" name="chartBeforeUrl" placeholder="วางลิงก์ TradingView ที่นี่...">
+            <input type="url" class="form-control mb-3" name="chartBeforeUrl" placeholder="วางลิงก์ TradingView หรือ Openmarket ที่นี่...">
             <div class="d-flex align-items-center mb-3">
               <hr class="flex-grow-1 m-0 opacity-25"><span class="px-3 text-muted small fw-bold">หรือ อัปโหลด / วางรูป (Ctrl+V)</span><hr class="flex-grow-1 m-0 opacity-25">
             </div>
@@ -731,7 +731,7 @@
           
           <div class="upload-box mb-4" data-slot="fileAfter">
             <label class="form-label text-success fw-bold mb-3"><i class="fa-solid fa-image me-2"></i> ภาพหลังปิดออเดอร์</label>
-            <input type="url" class="form-control mb-3" name="chartAfterUrl" placeholder="วางลิงก์ TradingView ที่นี่...">
+            <input type="url" class="form-control mb-3" name="chartAfterUrl" placeholder="วางลิงก์ TradingView หรือ Openmarket ที่นี่...">
             <div class="d-flex align-items-center mb-3">
               <hr class="flex-grow-1 m-0 opacity-25"><span class="px-3 text-muted small fw-bold">หรือ อัปโหลด / วางรูป (Ctrl+V)</span><hr class="flex-grow-1 m-0 opacity-25">
             </div>
@@ -1089,32 +1089,33 @@
   
   
 
-  <script src="js/01-config.js?v=2026-12-23-v77"></script>
-  <script src="js/02-api.js?v=2026-12-23-v77"></script>
-  <script src="js/03-app.js?v=2026-12-23-v77"></script>
-  <script src="js/04-auth.js?v=2026-12-23-v77"></script>
-  <script src="js/05-theme.js?v=2026-12-23-v77"></script>
-  <script src="js/06-pwa.js?v=2026-12-23-v77"></script>
-  <script src="js/07-filters.js?v=2026-12-23-v77"></script>
-  <script src="js/08-calendar-performance.js?v=2026-12-23-v77"></script>
-  <script src="js/09-chart-page.js?v=2026-12-23-v77"></script>
-  <script src="js/10-session.js?v=2026-12-23-v77"></script>
-  <script src="js/11-news.js?v=2026-12-23-v77"></script>
-  <script src="js/12-discipline.js?v=2026-12-23-v77"></script>
-  <script src="js/13-trade-form.js?v=2026-12-23-v77"></script>
-  <script src="js/14-dashboard.js?v=2026-12-23-v77"></script>
-  <script src="js/15-profile.js?v=2026-12-23-v77"></script>
-  <script src="js/16-my-tradingview.js?v=2026-12-23-v77"></script>
-  <script src="js/17-pastel-ui.js?v=2026-12-23-v77"></script>
-  <script src="js/18-timeframe.js?v=2026-12-23-v77"></script>
-  <script src="js/19-open-trades.js?v=2026-12-23-v77"></script>
-  <script src="js/20-price-questions.js?v=2026-12-23-v77"></script>
-  <script src="js/21-insights.js?v=2026-12-23-v77"></script>
-  <script src="js/22-pre-trade.js?v=2026-12-23-v77"></script>
-  <script src="js/23-setup-examples.js?v=2026-12-23-v77"></script>
-  <script src="js/24-emotions.js?v=2026-12-23-v77"></script>
-  <script src="js/25-safety.js?v=2026-12-23-v77"></script>
-  <script src="js/26-portfolios.js?v=2026-12-23-v77"></script>
-  <script src="js/27-native.js?v=2026-12-23-v77"></script>
+  <script src="js/01-config.js?v=2026-12-23-v78"></script>
+  <script src="js/02-api.js?v=2026-12-23-v78"></script>
+  <script src="js/03-app.js?v=2026-12-23-v78"></script>
+  <script src="js/04-auth.js?v=2026-12-23-v78"></script>
+  <script src="js/05-theme.js?v=2026-12-23-v78"></script>
+  <script src="js/06-pwa.js?v=2026-12-23-v78"></script>
+  <script src="js/07-filters.js?v=2026-12-23-v78"></script>
+  <script src="js/08-calendar-performance.js?v=2026-12-23-v78"></script>
+  <script src="js/09-chart-page.js?v=2026-12-23-v78"></script>
+  <script src="js/10-session.js?v=2026-12-23-v78"></script>
+  <script src="js/11-news.js?v=2026-12-23-v78"></script>
+  <script src="js/12-discipline.js?v=2026-12-23-v78"></script>
+  <script src="js/13-trade-form.js?v=2026-12-23-v78"></script>
+  <script src="js/14-dashboard.js?v=2026-12-23-v78"></script>
+  <script src="js/15-profile.js?v=2026-12-23-v78"></script>
+  <script src="js/16-my-tradingview.js?v=2026-12-23-v78"></script>
+  <script src="js/17-pastel-ui.js?v=2026-12-23-v78"></script>
+  <script src="js/18-timeframe.js?v=2026-12-23-v78"></script>
+  <script src="js/19-open-trades.js?v=2026-12-23-v78"></script>
+  <script src="js/20-price-questions.js?v=2026-12-23-v78"></script>
+  <script src="js/21-insights.js?v=2026-12-23-v78"></script>
+  <script src="js/22-pre-trade.js?v=2026-12-23-v78"></script>
+  <script src="js/23-setup-examples.js?v=2026-12-23-v78"></script>
+  <script src="js/24-emotions.js?v=2026-12-23-v78"></script>
+  <script src="js/25-safety.js?v=2026-12-23-v78"></script>
+  <script src="js/26-portfolios.js?v=2026-12-23-v78"></script>
+  <script src="js/27-native.js?v=2026-12-23-v78"></script>
+  <script src="js/28-openmarket.js?v=2026-12-23-v78"></script>
 </body>
 </html>

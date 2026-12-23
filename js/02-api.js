@@ -153,6 +153,13 @@
   async function buildTradeRow(data) {
     let beforeUrl = data.chartBeforeUrl || "";
     let afterUrl  = data.chartAfterUrl  || "";
+    let htfUrl    = data.chartHtfUrl    || "";
+
+    // กดบันทึกก่อนที่ลิงก์แชร์ Openmarket จะแปลงเป็นลิงก์ภาพเสร็จ → รอให้เสร็จก่อน (หาไม่ได้ก็เก็บลิงก์เดิม)
+    const om = window.tjOpenmarket;
+    if (om) {
+      [beforeUrl, afterUrl, htfUrl] = await Promise.all([beforeUrl, afterUrl, htfUrl].map(async (u) => (u && om.isShare(u)) ? ((await om.resolve(u)) || u) : u));
+    }
 
     if (data.fileBeforeObj) {
       const url = await uploadImageToStorage(data.fileBeforeObj);
@@ -164,7 +171,6 @@
     }
     // ภาพ HTF (v63) — มีเฉพาะเมื่อมาจากฟอร์มที่มีช่องนี้ จะได้ไม่ลบค่าเดิมโดยไม่ตั้งใจ
     const hasHtf = Object.prototype.hasOwnProperty.call(data, "chartHtfUrl") || !!data.fileHtfObj;
-    let htfUrl = data.chartHtfUrl || "";
     if (window._tjHtfCol === false && (htfUrl || data.fileHtfObj)) {
       // ฐานข้อมูลยังไม่มีคอลัมน์ chart_htf → ไม่อัปโหลดให้เปลืองพื้นที่ แจ้งผู้ใช้แทน
       try { document.dispatchEvent(new CustomEvent("tj:htfcol", { detail: { lost: true } })); } catch (e) {}
