@@ -159,10 +159,28 @@ html.tj-icon-custom :is(.btn-primary,.btn-dark,.btn-success,.btn-danger,.btn-war
 .tj-hm-c:hover{color:var(--hm-fg, var(--ink));font-weight:800;}
 
 /* ── v72: ตัวเลือกช่วงเวลาชุดเดียว · การ์ดข้อสังเกต ── */
-.tj-month-pill > i{color:var(--brand);font-size:.72rem;}
-.tj-month-pill select[hidden]{display:none;}
-.pj-period-slot .tj-month-pill #tj-range{max-width:150px;}
-.tj-month-pill[data-mode="month"] #tj-range{border-right:1px solid var(--border);padding-right:6px;margin-right:2px;}
+/* v76: ปุ่ม ‹ ธ.ค. 2026 ⌄ › + ป๊อปอัปตารางเดือน */
+.tj-month-pill{padding:3px;gap:0;flex-shrink:0;}
+.tj-month-pill :is(button,select)[hidden]{display:none;}
+.tj-month-pill button{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:.88rem;white-space:nowrap;cursor:pointer;}
+.tj-month-pill .tj-per-nav{width:38px;font-size:.85rem;}
+.tj-month-pill .tj-per-btn{padding:0 6px;}
+.tj-month-pill:not([data-mode="month"]) .tj-per-btn{padding:0 14px;}
+.tj-month-pill .tj-per-btn i{font-size:.7rem;color:var(--muted);}
+.tj-port-switch-sm{min-width:0;}
+.tj-per-pop{position:fixed;z-index:2000;width:min(320px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;background:var(--card-bg);color:var(--ink);border:1px solid var(--card-border);border-radius:22px;box-shadow:0 18px 44px -12px rgba(0,0,0,.35);padding:12px;}
+.tj-per-pop button{border:0;border-radius:14px;min-height:44px;background:var(--panel);color:var(--ink);font:inherit;font-weight:600;font-size:.88rem;cursor:pointer;}
+.tj-per-pop button.now{box-shadow:inset 0 0 0 1.5px var(--border);}
+.tj-per-pop button.on{background:var(--brand);color:var(--on-brand,#fff);box-shadow:none;}
+.tj-per-year{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.tj-per-year b{font-size:1rem;}
+.tj-per-year button{width:44px;background:transparent;}
+.tj-per-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.tj-per-two{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px;}
+.tj-per-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+.tj-per-quick button{flex:1 1 auto;min-height:38px;padding:0 10px;font-size:.78rem;border-radius:999px;}
+@media(hover:hover){ .tj-month-pill button:hover,.tj-per-pop button:not(.on):hover{background:var(--border);} }
+.tj-month-pill button:focus-visible,.tj-per-pop button:focus-visible{outline:2px solid var(--ink);outline-offset:1px;}
 .tj-hist-bar .pj-period-slot .tj-month-pill{box-shadow:none;}
 .tj-insight{display:flex;align-items:flex-start;padding:1rem;border-radius:.75rem;border-left:5px solid;font-size:.95rem;font-weight:500;line-height:1.5;color:var(--ink);box-shadow:0 .125rem .25rem rgba(0,0,0,.075);}
 /* ── v72: ฟอร์มแบบเต็ม พับช่องละเอียด ── */
