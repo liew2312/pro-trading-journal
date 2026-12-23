@@ -66,20 +66,79 @@
 
   // ══════════ ข้อ 2: คำนวณ Risk อัตโนมัติ + % พอร์ต ══════════
   function normSym(sym){ return String(sym||'').toUpperCase().replace(/^[A-Z]+:/,'').replace(/[^A-Z0-9]/g,''); }
-  function riskUSD(sym, entry, sl, lots){
-    sym = normSym(sym); const dist = Math.abs(entry - sl);
-    if(!(dist>0) || !(lots>0)) return null;
-    const m = /^([A-Z]{6})/.exec(sym); const s6 = m ? m[1] : sym;
-    if(/^XAU/.test(s6)) return dist * lots * (Number(prefs.rules.xauContract)||100) * (s6.endsWith('USD')?1:NaN);
-    if(/^XAG/.test(s6)) return dist * lots * 5000;
-    if(/^(BTC|ETH)/.test(sym)) return dist * lots * 1;
-    const FX = ['USD','EUR','GBP','JPY','AUD','CAD','CHF','NZD'];
-    if(s6.length===6 && FX.includes(s6.slice(0,3)) && FX.includes(s6.slice(3))){
-      if(s6.endsWith('USD')) return dist * lots * 100000;
-      if(s6.startsWith('USD')) return dist * lots * 100000 / entry;
-    }
-    return null;   // คู่ข้าม / ดัชนี — กรอก Risk$ เอง
+  const FX = ['USD','EUR','GBP','JPY','AUD','CAD','CHF','NZD'];
+  // ดัชนี: ชื่อต่างกันตามโบรก · ขนาดสัญญาต่างกันได้ถึง 100 เท่า จึงไม่เดา ให้ผู้ใช้ตั้งครั้งเดียว (prefs.rules.contracts)
+  const INDICES = [
+    ['NAS100','USD',/^(NAS100|NAS|NASDAQ|USTECH?|USTEC100|US100|NDX|NQ100)/], ['US30','USD',/^(US30|DJ30|DJI|WS30|WALLSTREET)/],
+    ['US500','USD',/^(US500|SPX|SP500|USSPX)/], ['US2000','USD',/^(US2000|RUS2000|RTY)/],
+    ['GER40','EUR',/^(GER40|GER30|DE40|DE30|DAX)/], ['UK100','GBP',/^(UK100|FTSE|GB100)/],
+    ['JP225','JPY',/^(JP225|JPN225|NI225|NIKKEI|J225)/]
+  ];
+  const indexOf = sym => { sym = normSym(sym); return INDICES.find(x=>x[2].test(sym)) || null; };
+  const contractOf = key => { const v = Number((prefs.rules.contracts||{})[key]); return v>0 ? v : null; };
+
+  // อัตราแลกเปลี่ยนอ้างอิงรายวัน (1 USD = ? สกุลนั้น) — ใช้แปลงความเสี่ยงของคู่ไขว้/ดัชนีเป็น USD
+  // แหล่ง: frankfurter.dev (ฟรี ไม่ใช้คีย์) · ส่งไปแค่ชื่อสกุลเงิน · เก็บในเครื่อง ใช้ต่อได้เมื่อออฟไลน์ไม่เกิน 7 วัน
+  const RATE_KEY = 'tj_fx_rates', RATE_FRESH = 12*3600e3, RATE_MAX = 7*864e5;
+  let rates = ls.get(RATE_KEY, null), rateBusy = null, rateTried = 0;
+  function readRates(j){
+    const out = {};
+    if(Array.isArray(j)) j.forEach(x=>{ if(x && x.quote) out[String(x.quote).toUpperCase()] = Number(x.rate); });
+    else if(j && j.rates) Object.keys(j.rates).forEach(k=>{ out[k.toUpperCase()] = Number(j.rates[k]); });
+    return FX.every(c=>c==='USD' || out[c]>0) ? out : null;
   }
+  function loadRates(){
+    if(rateBusy || (rates && Date.now()-rates.t < RATE_FRESH) || Date.now()-rateTried < 60000) return;
+    rateTried = Date.now();
+    const q = FX.filter(c=>c!=='USD').join(',');
+    rateBusy = (async ()=>{
+      for(const u of ['https://api.frankfurter.dev/v2/rates?base=USD&quotes='+q, 'https://api.frankfurter.dev/v1/latest?base=USD&symbols='+q]){
+        try{ const res = await fetch(u); if(!res.ok) continue; const r = readRates(await res.json());
+          if(r){ rates = { t: Date.now(), r }; ls.set(RATE_KEY, rates); break; } }catch(e){}
+      }
+      rateBusy = null; riskCheck();
+      try{ document.dispatchEvent(new CustomEvent('tj:rates')); }catch(e){}
+    })();
+  }
+  // มูลค่า 1 หน่วยของสกุล c เป็น USD · null = ยังไม่มีอัตรา
+  function toUSD(c){
+    if(c==='USD') return 1;
+    loadRates();
+    return rates && rates.r && rates.r[c]>0 && Date.now()-rates.t < RATE_MAX ? 1/rates.r[c] : null;
+  }
+  // คืน { usd } = เงินที่เสียถ้าโดน SL · หรือ { why } = เหตุผลที่คำนวณไม่ได้ ('rate' | 'contract' | 'unknown')
+  function riskInfo(sym, entry, sl, lots){
+    sym = normSym(sym); const dist = Math.abs(entry - sl);
+    if(!(dist>0) || !(lots>0)) return { why:'input' };
+    const conv = (units, ccy) => { const k = toUSD(ccy); return k ? { usd: dist * lots * units * k, ccy } : { why:'rate', ccy }; };
+    const ix = indexOf(sym);
+    if(ix){ const c = contractOf(ix[0]); return c ? Object.assign(conv(c, ix[1]), { index: ix[0], contract: c }) : { why:'contract', index: ix[0] }; }
+    const m = /^([A-Z]{6})/.exec(sym); const s6 = m ? m[1] : sym, quote = s6.slice(3);
+    if(/^XAU/.test(s6)) return FX.includes(quote) ? conv(Number(prefs.rules.xauContract)||100, quote) : { why:'unknown' };
+    if(/^XAG/.test(s6)) return FX.includes(quote) ? conv(5000, quote) : { why:'unknown' };
+    if(/^(BTC|ETH)/.test(sym)) return { usd: dist * lots };
+    if(s6.length===6 && FX.includes(s6.slice(0,3)) && FX.includes(quote)){
+      if(s6.startsWith('USD')) return { usd: dist * lots * 100000 / entry };
+      return conv(100000, quote);
+    }
+    return { why:'unknown' };
+  }
+  function riskUSD(sym, entry, sl, lots){ const r = riskInfo(sym, entry, sl, lots); return r.usd!=null ? r.usd : null; }
+  // ข้อความเมื่อคำนวณไม่ได้ (ใช้ทั้งในฟอร์มและหน้า "เช็กก่อนเข้า")
+  function riskWhy(r){
+    if(r.why==='contract') return `ยังไม่ได้ตั้งขนาดสัญญาของ ${r.index} <button type="button" class="tj-linkbtn" onclick="tjAskContract('${r.index}')">ตั้งค่า</button>`;
+    if(r.why==='rate') return rateBusy ? `กำลังโหลดอัตราแลกเปลี่ยน ${r.ccy}…` : `โหลดอัตราแลกเปลี่ยน ${r.ccy} ไม่ได้ — ต่อเน็ตแล้วลองใหม่`;
+    return 'Symbol นี้คำนวณมูลค่าต่อ lot อัตโนมัติไม่ได้';
+  }
+  window.tjAskContract = async function(key){
+    const s = prompt(`ขนาดสัญญาของ ${key} ต่อ 1 lot\n\nดูใน MT5: คลิกขวาที่ ${key} ใน Market Watch → Specification → Contract size\n(บนมือถือ: แตะที่ชื่อ → Details)`, contractOf(key) || '');
+    if(s===null) return;
+    const v = parseFloat(String(s).replace(/,/g,''));
+    if(!(v>0)){ toast('ใส่ตัวเลขมากกว่า 0'); return; }
+    prefs.rules.contracts = Object.assign({}, prefs.rules.contracts, { [key]: v });
+    savePrefs(); riskCheck();
+    try{ document.dispatchEvent(new CustomEvent('tj:rates')); }catch(e){}
+  };
   function balance(){ const b = parseFloat(window._lastMetrics && window._lastMetrics.balance); return isFinite(b) && b>0 ? b : null; }
   function oneR(){ const b = balance(); return b ? b * (Number(prefs.rules.maxRiskPct)||1) / 100 : null; }
   let riskManual = false;
@@ -87,13 +146,13 @@
     const f = $('tradeForm'); if(!f) return;
     const sym = f.querySelector('[name="symbol"]').value;
     const entry = parseFloat($('f_entry').value), sl = parseFloat($('f_sl').value), lots = parseFloat($('f_lots').value);
-    const auto = riskUSD(sym, entry, sl, lots);
+    const ri = riskInfo(sym, entry, sl, lots), auto = ri.usd!=null ? ri.usd : null;
     const rInp = $('f_risk');
     if(auto!=null && isFinite(auto) && !riskManual){ rInp.value = auto.toFixed(2); if(typeof autoCalcRR==='function') autoCalcRR(); }
     const risk = parseFloat(rInp.value);
     const info = $('tj-risk-info'); if(!info) return;
     const b = balance(), maxP = Number(prefs.rules.maxRiskPct)||1;
-    if(!(risk>0)){ info.className='tj-risk-info'; info.innerHTML = (auto==null && sym && entry && sl) ? 'คู่นี้คำนวณ Risk อัตโนมัติไม่ได้ — กรอก Risk $ เอง (ขาดทุนถ้าโดน SL)' : ''; return; }
+    if(!(risk>0)){ info.className='tj-risk-info'; info.innerHTML = (auto==null && sym && entry && sl && ri.why!=='input') ? riskWhy(ri)+' — หรือกรอก Risk $ เอง (ขาดทุนถ้าโดน SL)' : ''; return; }
     let html = `เสี่ยง <b>${fmt$(risk)}</b>${!riskManual && auto!=null ? ' (คำนวณจาก SL × Lot)' : ''}`;
     let cls = 'tj-risk-info';
     if(b){
@@ -123,8 +182,10 @@
   function dayTrades(dateKey){
     return rows().filter(r=>isTrade(r) && dkey(new Date(r.created_at))===dateKey).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
   }
+  // ไม้ที่ยังเปิดอยู่ซึ่งเข้าในวันนั้น — นับในจำนวนไม้ต่อวัน (ยังไม่มี P/L จึงไม่นับในขาดทุน/แพ้ติดกัน)
+  function dayOpen(dateKey){ return (window._tjOpenRows||[]).filter(r=>dkey(new Date(r.created_at))===dateKey); }
   function dayStatus(dateKey){
-    const R = prefs.rules, list = dayTrades(dateKey);
+    const R = prefs.rules, list = dayTrades(dateKey), open = dayOpen(dateKey).length, count = list.length + open;
     let pnl=0, sumR=0, streak=0;
     list.forEach(r=>{ const p=parseFloat(r.pnl)||0; pnl+=p; sumR+=tradeR(r); streak = p<0 ? streak+1 : (p>0 ? 0 : streak); });
     const reasons = [], warns = [];
@@ -132,9 +193,9 @@
     else if(sumR <= -R.maxDailyLossR*0.5) warns.push(`ขาดทุนแล้ว ${fmtR(sumR)} (ลิมิต -${R.maxDailyLossR}R)`);
     if(streak >= R.maxLossStreak) reasons.push(`แพ้ติดกัน ${streak} ไม้ (ลิมิต ${R.maxLossStreak})`);
     else if(streak === R.maxLossStreak-1 && streak>0) warns.push(`แพ้ติดกัน ${streak} ไม้ — อีก 1 ไม้ถึงลิมิต`);
-    if(list.length >= R.maxTrades) reasons.push(`เทรดครบ ${list.length} ไม้ (ลิมิต ${R.maxTrades} ไม้/วัน)`);
-    else if(list.length === R.maxTrades-1) warns.push(`เหลืออีก 1 ไม้ก่อนถึงลิมิตวันนี้`);
-    return { list, pnl, sumR, streak, reasons, warns, level: reasons.length ? 'stop' : (warns.length ? 'warn' : 'ok') };
+    if(count >= R.maxTrades) reasons.push(`เทรดครบ ${count} ไม้${open?` รวมที่เปิดอยู่ ${open}`:''} (ลิมิต ${R.maxTrades} ไม้/วัน)`);
+    else if(count === R.maxTrades-1) warns.push(`เหลืออีก 1 ไม้ก่อนถึงลิมิตวันนี้`);
+    return { list, open, count, pnl, sumR, streak, reasons, warns, level: reasons.length ? 'stop' : (warns.length ? 'warn' : 'ok') };
   }
   window.tjDayStatus = dayStatus;
   function renderToday(){
@@ -146,7 +207,7 @@
     host.innerHTML = `<div class="tj-today-head"><h6>วันนี้</h6>${pill}<button class="tj-linkbtn" onclick="tjOpenRules()"><i class="fa-solid fa-sliders"></i> ตั้งค่ากฎ</button></div>
       <div class="tj-today-grid">
         <div class="tj-today-cell"><div class="l">P&amp;L วันนี้</div><div class="v ${st.pnl>0?'text-gain':(st.pnl<0?'text-loss':'')}">${fmt$(st.pnl,true)}</div><div class="s">${fmtR(st.sumR)}</div></div>
-        <div class="tj-today-cell"><div class="l">จำนวนไม้</div><div class="v">${st.list.length}<span class="s"> / ${R.maxTrades}</span></div><div class="s">ลิมิตต่อวัน</div></div>
+        <div class="tj-today-cell"><div class="l">จำนวนไม้</div><div class="v">${st.count}<span class="s"> / ${R.maxTrades}</span></div><div class="s">${st.open?`รวมที่เปิดอยู่ ${st.open}`:'ลิมิตต่อวัน'}</div></div>
         <div class="tj-today-cell"><div class="l">แพ้ติดกัน</div><div class="v ${st.streak>=R.maxLossStreak?'text-loss':''}">${st.streak}<span class="s"> / ${R.maxLossStreak}</span></div><div class="s">หยุดเมื่อครบ</div></div>
         <div class="tj-today-cell"><div class="l">ใช้ลิมิตขาดทุน</div><div class="v">${lossUsed.toFixed(1)}R<span class="s"> / ${R.maxDailyLossR}R</span></div><div class="tj-bar"><span style="width:${pct}%;background:${barCol}"></span></div></div>
       </div>
@@ -200,10 +261,14 @@
       f('revengeMin','นับเป็น Revenge ถ้าเข้าไม้ใหม่ภายใน','1','นาที หลังแพ้','') +
       f('xauContract','ขนาดสัญญาทอง (XAUUSD) ต่อ 1 lot','1','ออนซ์','โบรกส่วนใหญ่ = 100 (ราคาขยับ $1 = $100/lot)') +
       f('minRR','RR ขั้นต่ำก่อนเข้า','0.5','เท่าของความเสี่ยง (1:x)','ใช้ในหน้า “เช็กก่อนเข้า” — ต่ำกว่านี้ระบบบอกว่าไม่ควรเข้า') +
+      `<details class="mb-3"${Object.keys(R.contracts||{}).length?' open':''}><summary class="form-label" style="cursor:pointer">ขนาดสัญญาดัชนี ต่อ 1 lot</summary>
+        <div class="small text-muted mb-2">แต่ละโบรกไม่เท่ากัน — ดูใน MT5: คลิกขวาที่ชื่อ → Specification → Contract size · เว้นว่างถ้าไม่เทรด</div>
+        <div class="row g-2">${INDICES.map(x=>`<div class="col-6"><div class="input-group input-group-sm"><span class="input-group-text" style="min-width:74px">${x[0]}</span><input type="number" class="form-control" data-contract="${x[0]}" step="any" min="0" value="${contractOf(x[0])||''}" aria-label="ขนาดสัญญา ${x[0]}"></div></div>`).join('')}</div></details>` +
       '<div class="small text-muted">กฎซิงก์กับบัญชีของคุณ ใช้ได้ทุกเครื่อง · 1R ของไม้ที่ไม่มี Risk$ = พอร์ต × % ความเสี่ยงต่อไม้</div>',
       '<button class="btn btn-primary w-100" id="tj-rules-save">บันทึกกฎ</button>');
     el.querySelector('#tj-rules-save').onclick = async ()=>{
       el.querySelectorAll('[data-k]').forEach(i=>{ const v=parseFloat(i.value); if(isFinite(v) && v>=0) prefs.rules[i.dataset.k]=v; });
+      const ct = {}; el.querySelectorAll('[data-contract]').forEach(i=>{ const v=parseFloat(i.value); if(v>0) ct[i.dataset.contract]=v; }); prefs.rules.contracts = ct;
       await savePrefs(); bootstrap.Modal.getInstance(el).hide(); toast('บันทึกกฎแล้ว');
     };
   };
@@ -219,6 +284,7 @@
     const lots = parseFloat(($('f_lots')||{}).value);
     const editId = window.tjIsEditing ? window.tjIsEditing() : null;
     const before = dayTrades(date).filter(r=>minutesOf(r) <= entryMin && (editId==null || String(r.id)!==String(editId)));
+    const nBefore = before.length + dayOpen(date).filter(r=>minutesOf(r) <= entryMin && (editId==null || String(r.id)!==String(editId))).length;
     const R = prefs.rules, msgs = [];
     let revenge = false, over = false;
     const last = before[before.length-1];
@@ -227,7 +293,7 @@
       if(gap >= 0 && gap <= R.revengeMin){ revenge = true; msgs.push(`เข้าไม้ใหม่ ${gap} นาทีหลังแพ้ (${esc(last.symbol)} ${fmt$(last.pnl,true)})`); }
       if(isFinite(lots) && parseFloat(last.lots) > 0 && lots > parseFloat(last.lots)){ revenge = true; msgs.push(`ล็อตใหญ่ขึ้นหลังแพ้ (${last.lots} → ${lots})`); }
     }
-    if(before.length >= R.maxTrades){ over = true; msgs.push(`เป็นไม้ที่ ${before.length+1} ของวัน (ลิมิต ${R.maxTrades})`); }
+    if(nBefore >= R.maxTrades){ over = true; msgs.push(`เป็นไม้ที่ ${nBefore+1} ของวัน (ลิมิต ${R.maxTrades})`); }
     const rv = $('revenge'), ov = $('overtrade');
     if(rv && !rv.dataset.touched) rv.checked = revenge;
     if(ov && !ov.dataset.touched) ov.checked = over;
@@ -272,7 +338,7 @@
   }
   (function(){ const s=$('f_setup'); if(s) s.addEventListener('change', renderChecklist); })();
   // ให้โมดูลอื่น (22-pre-trade.js) ใช้ Playbook / กฎ / ตัวคำนวณ Risk ชุดเดียวกัน
-  window.tjPB = { prefs: ()=>prefs, riskUSD, balance, gradeOf, gcls };
+  window.tjPB = { prefs: ()=>prefs, riskUSD, riskInfo, riskWhy, balance, gradeOf, gcls };
 
   window.tjOpenPlaybook = function(){
     const draw = list => list.map((p,i)=>`<div class="tj-pb-item" data-i="${i}">
@@ -556,7 +622,7 @@
       const sl = num(r[idx.sl]), tp = num(r[idx.tp]);
       const pnl = (num(r[idx.profit])||0) + (idx.com>=0 ? (num(r[idx.com])||0) : 0) + (idx.swap>=0 ? (num(r[idx.swap])||0) : 0);
       out.push({ pos: r[idx.pos]||'', symbol: normSym(r[idx.sym]).replace(/^([A-Z]{6}).*$/, (m0,a)=> /^(XAU|XAG|EUR|GBP|USD|AUD|NZD|CAD|CHF|JPY)/.test(a) ? a : m0),
-        type: type==='buy'?'Buy':'Sell', lots, entry, exit, sl: sl>0?sl:null, tp: tp>0?tp:null, open, close, pnl: +pnl.toFixed(2) });
+        type: type==='buy'?'Buy':'Sell', lots, entry, exit, sl: sl>0?sl:null, tp: tp>0?tp:null, open, close, pnl: +pnl.toFixed(2), gross: num(r[idx.profit])||0 });
     }
     return out;
   }
@@ -585,13 +651,21 @@
       if(!open || !isFinite(entry) || !isFinite(lots)) continue;
       started = true;
       out.push({ pos: cells[i1+1]||'', symbol: normSym(cells[i1+2]).replace(/^([A-Z]{6}).*$/, (m0,a)=> /^(XAU|XAG|EUR|GBP|USD|AUD|NZD|CAD|CHF|JPY)/.test(a) ? a : m0),
-        type, lots, entry, exit, sl: sl>0?sl:null, tp: tp>0?tp:null, open, close, pnl: +pnl.toFixed(2) });
+        type, lots, entry, exit, sl: sl>0?sl:null, tp: tp>0?tp:null, open, close, pnl: +pnl.toFixed(2), gross: tail[tail.length-1] });
     }
     return out;
   }
+  // ความเสี่ยงของไม้ที่ปิดแล้ว: คู่ไขว้/ดัชนีคิดจากผลจริงของไม้นั้น (กำไร ÷ ระยะที่ราคาวิ่ง) จึงไม่ต้องรู้ขนาดสัญญา/อัตราแลกเปลี่ยนวันนั้น
+  function closedRisk(t, sl){
+    if(!sl) return null;
+    const s6 = normSym(t.symbol).slice(0,6), known = !indexOf(t.symbol) && (s6.endsWith('USD') || /^USD/.test(s6) || /^(BTC|ETH)/.test(s6));
+    if(known) return riskUSD(t.symbol, t.entry, sl, t.lots);
+    const move = Math.abs(t.exit - t.entry);
+    return move>0 && Math.abs(t.gross)>0 ? Math.abs(t.gross) / move * Math.abs(t.entry - sl) : null;
+  }
   function toRow(t){
     const hm = d => d ? pad(d.getHours())+':'+pad(d.getMinutes()) : '';
-    let risk = t.sl ? riskUSD(t.symbol, t.entry, t.sl, t.lots) : null;
+    const risk = closedRisk(t, t.sl);
     const rMult = risk>0 ? +(t.pnl/risk).toFixed(2) : null;
     let outcome = 'Manual';
     if(t.tp && Math.abs(t.exit - t.tp) <= Math.abs(t.tp - t.entry)*0.03) outcome = 'TP';
@@ -602,10 +676,32 @@
       notes: 'นำเข้าจาก MT5 #'+t.pos, setup:'', grade:'', emotion:'', mae:null, mfe:null, market_context:'', confidence:'', confluences:'',
       price_in_zone:'-', confirmation:'-', violated_rule:'-', followed_plan:'-', overtrade:'-', revenge:'-', lot_respected:'-', chart_before:'', chart_after:'' };
   }
+  // เลขที่ต้องตรงทั้งตัว (#12 ต้องไม่ตรงกับ #123)
+  const hasPos = (r, pos) => !!pos && (String(r.notes||'').match(/#\d+/g)||[]).includes('#'+pos);
+  // จับคู่กับไม้ที่จดไว้เป็น "เปิดอยู่": สินทรัพย์+ฝั่งตรงกัน · ล็อตเท่ากัน · ราคาเข้าต่างไม่เกิน 0.1% · เวลาเข้าต่างไม่เกิน 30 นาที
+  const symKey = s => { s = normSym(s); const ix = indexOf(s); return ix ? ix[0] : s.replace(/^((?:XAU|XAG|EUR|GBP|USD|AUD|NZD|CAD|CHF|JPY|BTC|ETH)[A-Z]{3}).*$/, '$1'); };
+  function matchOpen(list){
+    const pairs = [];
+    list.forEach(t=>{ if(t.dup || !t.close) return; (window._tjOpenRows||[]).forEach(r=>{
+      if(symKey(r.symbol)!==symKey(t.symbol) || r.type!==t.type) return;
+      const lots = parseFloat(r.lots), e = parseFloat(r.entry_price), dt = Math.abs(new Date(r.created_at)-t.open);
+      if(lots>0 && Math.abs(lots-t.lots) > 1e-6) return;
+      if(e>0 && Math.abs(e-t.entry)/t.entry > 0.001) return;
+      if(dt <= 30*60000) pairs.push({ t, r, dt });
+    }); });
+    const used = new Set();
+    pairs.sort((a,b)=>a.dt-b.dt).forEach(p=>{ if(p.t.openRow || used.has(p.r.id)) return; p.t.openRow = p.r; used.add(p.r.id); });
+  }
+  // ข้อมูลที่เติมให้ไม้เดิมตอนปิดด้วยไฟล์ MT5 — Setup/เช็กลิสต์/ภาพ/บันทึก และ SL-TP ตามแผนที่จดไว้คงเดิม
+  function closePatch(t){
+    const r = t.openRow, row = toRow(t), sl = parseFloat(r.sl_price) || t.sl, tp = parseFloat(r.tp_price) || t.tp, risk = closedRisk(t, sl);
+    return { pnl: t.pnl, lots: t.lots, entry_price: t.entry, sl_price: sl||null, tp_price: tp||null, outcome: row.outcome, r_mult: risk>0 ? +(t.pnl/risk).toFixed(2) : null,
+      entry_time: row.entry_time, exit_time: row.exit_time, created_at: row.created_at, notes: [String(r.notes||'').trim(), 'ปิดจากไฟล์ MT5 #'+t.pos].filter(Boolean).join('\n') };
+  }
   function isDup(t){
     return rows().some(r=>{
       if(!isTrade(r)) return false;
-      if(t.pos && String(r.notes||'').includes('#'+t.pos)) return true;
+      if(hasPos(r, t.pos)) return true;
       return normSym(r.symbol)===t.symbol && r.type===t.type && Math.abs((parseFloat(r.entry_price)||0)-t.entry) < 1e-6 && Math.abs((parseFloat(r.lots)||0)-t.lots) < 1e-6 && Math.abs(new Date(r.created_at)-t.open) < 3*60000;
     });
   }
@@ -627,11 +723,13 @@
       try{
         const off = +offI.value; ls.set('tj_mt5_off', off);
         parsed = parseMT5(text, off).map(t=>Object.assign(t, { dup: isDup(t) }));
-        const fresh = parsed.filter(t=>!t.dup);
+        matchOpen(parsed);
+        const fresh = parsed.filter(t=>!t.dup), nOpen = parsed.filter(t=>t.openRow).length;
         const fmtD = d => d ? d.getDate()+'/'+(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes()) : '';
-        prev.innerHTML = `<div class="small mb-2"><b>${parsed.length}</b> ออเดอร์ · ใหม่ <b>${fresh.length}</b> · ซ้ำกับที่มีอยู่ ${parsed.length-fresh.length} (ข้าม) · P&amp;L รวม (ใหม่) ${fmt$(fresh.reduce((s,t)=>s+t.pnl,0),true)}</div>
+        prev.innerHTML = `<div class="small mb-2"><b>${parsed.length}</b> ออเดอร์ · ใหม่ <b>${fresh.length-nOpen}</b>${nOpen?` · ปิดไม้ที่เปิดอยู่ <b>${nOpen}</b>`:''} · ซ้ำกับที่มีอยู่ ${parsed.length-fresh.length} (ข้าม) · P&amp;L รวม (ใหม่) ${fmt$(fresh.reduce((s,t)=>s+t.pnl,0),true)}</div>
+          ${nOpen?`<label class="tj-tip d-flex gap-2 mb-2" style="cursor:pointer"><input type="checkbox" class="form-check-input flex-shrink-0" id="tj-imp-merge" checked><span>${nOpen} ออเดอร์ตรงกับไม้ที่จดไว้เป็น “เปิดอยู่” — ปิดไม้เดิมให้ โดยเก็บ Setup ภาพ และบันทึกไว้ (เอาติ๊กออก = เพิ่มเป็นไม้ใหม่แยกกัน)</span></label>`:''}
           <div style="max-height:320px;overflow:auto;border:1px solid var(--border);border-radius:10px"><table class="tj-imp-table"><thead><tr><th>เปิด (เวลาไทย)</th><th>Symbol</th><th>Type</th><th>Lot</th><th>Entry</th><th>SL</th><th>TP</th><th>Close</th><th>P&amp;L</th><th></th></tr></thead><tbody>
-          ${parsed.map(t=>`<tr class="${t.dup?'dup':''}"><td>${fmtD(t.open)}</td><td>${esc(t.symbol)}</td><td>${t.type}</td><td>${t.lots}</td><td>${t.entry}</td><td>${t.sl||'-'}</td><td>${t.tp||'-'}</td><td>${t.exit}</td><td class="${t.pnl>0?'text-gain':(t.pnl<0?'text-loss':'')}">${fmt$(t.pnl,true)}</td><td>${t.dup?'ซ้ำ':'ใหม่'}</td></tr>`).join('')}</tbody></table></div>
+          ${parsed.map(t=>`<tr class="${t.dup?'dup':''}"><td>${fmtD(t.open)}</td><td>${esc(t.symbol)}</td><td>${t.type}</td><td>${t.lots}</td><td>${t.entry}</td><td>${t.sl||'-'}</td><td>${t.tp||'-'}</td><td>${t.exit}</td><td class="${t.pnl>0?'text-gain':(t.pnl<0?'text-loss':'')}">${fmt$(t.pnl,true)}</td><td>${t.dup?'ซ้ำ':(t.openRow?'ปิดไม้เดิม':'ใหม่')}</td></tr>`).join('')}</tbody></table></div>
           <div class="small text-muted mt-2">หลังนำเข้า ไปเติม Setup/เกรด/บันทึกในแต่ละไม้ได้ภายหลัง · ไม้ที่ไม่มี SL จะไม่มีค่า R</div>`;
         go.disabled = !fresh.length; go.textContent = fresh.length ? `นำเข้า ${fresh.length} ออเดอร์` : 'ไม่มีออเดอร์ใหม่';
       }catch(e){ prev.innerHTML = `<div class="tj-tip bad">${esc(e.message||e)}</div>`; go.disabled = true; }
@@ -644,7 +742,11 @@
     go.onclick = async ()=>{
       const fresh = parsed.filter(t=>!t.dup); if(!fresh.length) return;
       go.disabled = true; go.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> กำลังนำเข้า...';
-      try{ const n = await window.api.insertRows(fresh.map(toRow)); bootstrap.Modal.getInstance(el).hide(); toast('นำเข้า '+n+' ออเดอร์แล้ว'); if(typeof loadAllData==='function') loadAllData(); }
+      const mg = el.querySelector('#tj-imp-merge'), merge = fresh.filter(t=>t.openRow && mg && mg.checked), add = fresh.filter(t=>!merge.includes(t));
+      try{
+        for(const t of merge){ if(!t.saved){ await window.api.updateRow(t.openRow.id, closePatch(t)); t.saved = true; } }
+        const n = add.length ? await window.api.insertRows(add.map(toRow)) : 0;
+        bootstrap.Modal.getInstance(el).hide(); toast([n?'นำเข้า '+n+' ออเดอร์':'', merge.length?'ปิดไม้ที่เปิดอยู่ '+merge.length+' ไม้':''].filter(Boolean).join(' · ')+' แล้ว'); if(typeof loadAllData==='function') loadAllData(); }
       catch(e){ alert('นำเข้าไม่สำเร็จ: '+(e.message||e)); go.disabled=false; go.textContent='ลองอีกครั้ง'; }
     };
   };

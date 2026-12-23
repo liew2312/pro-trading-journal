@@ -387,8 +387,10 @@
   /* ---------- Backup / Import / Clear (Settings > ข้อมูล) ---------- */
   async function exportDataCSV(){
     try{
-      var rows = await fetchAllRows(true);
+      var rows = await fetchAllRowsRaw();   // ทุกพอร์ต รวมเดโมและไม้ที่ยังเปิดอยู่
       if(!rows.length){ alert('ยังไม่มีข้อมูลให้สำรอง'); return; }
+      // แนบชื่อ/ชนิดพอร์ตไปด้วย เพื่อสร้างพอร์ตคืนได้ถ้ากู้ในบัญชีที่ไม่มีพอร์ตนั้น
+      rows = rows.map(function(r){ var p = portById(portOf(r)); return Object.assign({}, r, { portfolio_name: p ? p.name : '', portfolio_type: p ? p.type : '' }); });
       var cols = Object.keys(rows[0]);
       var esc = function(v){ if(v===null||v===undefined) return ''; var s=String(v).replace(/"/g,'""'); return /[",\n\r]/.test(s)?'"'+s+'"':s; };
       var lines = [cols.join(',')];
@@ -396,7 +398,7 @@
       var blob = new Blob(["﻿"+lines.join('\r\n')], {type:'text/csv;charset=utf-8;'});
       var url = URL.createObjectURL(blob); var a=document.createElement('a'); var d=new Date();
       var pad = function(n){ return (n<10?'0':'')+n; };
-      a.href=url; a.download='trading-journal-backup-'+(ports.length>1?String(portLabel(validActive())).replace(/[\\/:*?"<>|\s]+/g,'_')+'-':'')+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.csv';
+      a.href=url; a.download='trading-journal-backup-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.csv';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(function(){ URL.revokeObjectURL(url); },1000);
       try{ localStorage.setItem('tj_last_backup', String(Date.now())); document.dispatchEvent(new CustomEvent('tj:backup')); }catch(e){}
@@ -413,23 +415,67 @@
     for(var j=1;j<rows.length;j++){ if(rows[j].length===1&&rows[j][0]==='') continue; var o={}; header.forEach(function(h,k){ o[h]=rows[j][k]!==undefined?rows[j][k]:''; }); out.push(o); }
     return out;
   }
+  // วันที่ในไฟล์สำรองเป็นรูปแบบ ISO (2026-03-05T03:00:00+00:00) — รูปแบบอื่น เช่น 5/3/2026 กำกวม จึงไม่เดา
+  function backupDate(v){ v=String(v||'').trim(); if(!/^\d{4}-\d{2}-\d{2}/.test(v)) return null; var d=new Date(v.replace(/^(\S+) (?=\d)/,'$1T').replace(/([+-]\d{2})$/,'$1:00')); return isNaN(d)?null:d.toISOString(); }
+  // แถวเดียวกัน = พอร์ต + เวลา + สัญลักษณ์ + ชนิด + ล็อต + ราคาเข้า + P/L ตรงกัน
+  function rowKey(r){ var n=function(v){ var x=parseFloat(v); return isNaN(x)?'':x; }; var t=new Date(r.created_at).getTime();
+    return [portOf(r), t, String(r.symbol||'').toUpperCase(), r.type||'', n(r.lots), n(r.entry_price), n(r.pnl)].join('|'); }
+  // แยกแถวในไฟล์ที่ยังไม่มีในแอป (นับจำนวนด้วย เพราะเปิดสองไม้เหมือนกันในวินาทีเดียวกันได้)
+  function newRowsOnly(records, existing){
+    var byId={}, count={};
+    existing.forEach(function(r){ byId[String(r.id)]=r; var k=rowKey(r); count[k]=(count[k]||0)+1; });
+    var rest=records.filter(function(r){
+      var e=r.id && byId[String(r.id)];
+      if(!e || String(e.symbol||'')!==String(r.symbol||'') || String(e.type||'')!==String(r.type||'')) return true;
+      delete byId[String(r.id)]; count[rowKey(e)]--; return false;   // แถวเดิมยังอยู่ → เก็บฉบับในแอป
+    });
+    return rest.filter(function(r){ var k=rowKey(r); if(r.created_at && count[k]>0){ count[k]--; return false; } return true; });
+  }
   async function importData(){
     var inp=document.createElement('input'); inp.type='file'; inp.accept='.csv,text/csv';
     inp.onchange=async function(){
       var file=inp.files&&inp.files[0]; if(!file) return;
+      var done=0, total=0;
       try{
         var text=await file.text(); var records=_parseCSV(text);
         if(!records.length){ alert('ไม่พบข้อมูลในไฟล์ CSV'); return; }
-        if(!confirm('นำเข้า '+records.length+' รายการเข้าสู่ "'+portLabel(writePortId())+'"? (ข้อมูลเดิมจะยังอยู่)')) return;
+        var badDate=0;
+        records.forEach(function(r){
+          var d=backupDate(r.created_at); if(!d) badDate++; r.created_at=d;
+          r.portfolio_id=r.portfolio_id||writePortId();   // ไฟล์ไม่มีคอลัมน์พอร์ต → เข้าพอร์ตที่เลือกอยู่
+        });
+        // เทียบกับข้อมูลจริงบนเซิร์ฟเวอร์ ไม่ใช่สำเนาในเครื่อง
+        var fresh=newRowsOnly(records, await fetchAllRowsNet()), skipped=records.length-fresh.length;
+        if(!fresh.length){ alert('ข้อมูลในไฟล์นี้มีอยู่ในแอปครบแล้ว ('+records.length+' รายการ) — ไม่ต้องนำเข้า'); return; }
+        // พอร์ตในไฟล์ที่แอปนี้ไม่มี → สร้างคืนด้วยรหัสเดิม
+        var newPorts=[], per={};
+        fresh.forEach(function(r){ var id=r.portfolio_id;
+          if(!portById(id) && !newPorts.some(function(p){ return p.id===id; })) newPorts.push({ id:id, name:r.portfolio_name||'พอร์ตที่กู้คืน', type:r.portfolio_type==='demo'?'demo':'real', color:'', start:0, created:Date.now() });
+          per[id]=(per[id]||0)+1; });
+        var nameOf=function(id){ var p=portById(id)||newPorts.find(function(x){ return x.id===id; }); return p.name; };
+        var msg='นำเข้า '+fresh.length+' รายการ?\n'+Object.keys(per).map(function(id){ return '• '+nameOf(id)+(portById(id)?'':' (สร้างพอร์ตใหม่)')+': '+per[id]+' รายการ'; }).join('\n');
+        if(skipped) msg+='\n\nข้าม '+skipped+' รายการที่มีอยู่แล้ว';
+        if(badDate) msg+='\n\n⚠️ '+badDate+' รายการในไฟล์ไม่มีวันที่ หรืออ่านวันที่ไม่ได้ (อาจเพราะเปิดแล้วบันทึกด้วย Excel) — ถ้านำเข้าจะกลายเป็นวันที่วันนี้';
+        if(!confirm(msg)) return;
         var numCols=['lots','pnl','mae','mfe','entry_price','sl_price','tp_price','r_mult'];
-        var clean=records.map(function(r){ var o={}; Object.keys(r).forEach(function(k){ if(k!=='id'&&k!=='created_at') o[k]=r[k]; });
+        var clean=fresh.map(function(r){ var o={};
+          Object.keys(r).forEach(function(k){ if(k!=='id'&&k!=='portfolio_name'&&k!=='portfolio_type'&&!(/_at$/.test(k)&&!r[k])) o[k]=r[k]; });
+          if(!o.created_at) o.created_at=new Date().toISOString();   // ทุกแถวต้องมีคอลัมน์ชุดเดียวกัน
           numCols.forEach(function(k){ if(o[k]===''||o[k]===undefined) o[k]=null; else { var n=parseFloat(o[k]); o[k]=isNaN(n)?null:n; } });
-          o.user_id=window._currentUserId||o.user_id||null; delete o.portfolio_id; return applyPort(o); });
-        var res=await sb.from(TABLE_NAME).insert(clean);
-        if(res.error && dropPortCol(clean, res.error)) res=await sb.from(TABLE_NAME).insert(clean);
-        if(res.error) throw new Error(res.error.message);
-        dropCache(); alert('นำเข้าสำเร็จ '+clean.length+' รายการ'); location.reload();
-      }catch(e){ alert('นำเข้าไม่สำเร็จ: '+(e.message||e)); }
+          if(window._tjHtfCol===false) delete o.chart_htf;
+          o.user_id=window._currentUserId||o.user_id||null; return applyPort(o); });
+        total=clean.length;
+        for(var i=0;i<clean.length;i+=200){
+          var chunk=clean.slice(i,i+200);
+          var res=await sb.from(TABLE_NAME).insert(chunk);
+          if(res.error && dropPortCol(chunk, res.error)) res=await sb.from(TABLE_NAME).insert(chunk);
+          if(res.error) throw new Error(res.error.message);
+          done+=chunk.length;
+          var used=newPorts.filter(function(p){ return !portById(p.id) && chunk.some(function(r){ return r.portfolio_id===p.id; }); });
+          if(used.length){ ports=ports.concat(used); await savePorts(); }
+        }
+        dropCache(); alert('นำเข้าสำเร็จ '+done+' รายการ'+(skipped?' · ข้ามรายการที่มีอยู่แล้ว '+skipped:'')); location.reload();
+      }catch(e){ dropCache(); invalidate(); alert('นำเข้าไม่สำเร็จ: '+(e.message||e)+(done?'\n\nเข้าไปแล้ว '+done+' จาก '+total+' รายการ — เลือกไฟล์เดิมนำเข้าอีกครั้งได้ ระบบจะข้ามรายการที่เข้าแล้ว':'')); }
     };
     inp.click();
   }
@@ -463,7 +509,7 @@
       avgMae: "0.00", avgMfe: "0.00", avgR: "0.00",
       dailyStats: {}, pairStats: {}, setupStats: {}, sessionStats: {},
       outcomeStats: { tp: "0.0", sl: "0.0", be: "0.0", mWin: "0.0", mLoss: "0.0" },
-      equityLabels: [], equityData: [], aiInsights: []
+      equityLabels: [], equityData: [], equityDD: [], aiInsights: []
     };
     if (rows.length === 0) {
       result.aiInsights.push({ icon: "fa-chart-column", type: "info", text: "ระบบต้องการข้อมูลการเทรดอย่างน้อย 5 ออเดอร์เพื่อใช้ AI วิเคราะห์จุดแข็งจุดอ่อน" });
@@ -474,7 +520,9 @@
     let totalDeposits = 0, totalWithdrawals = 0;
     const dailyStatsMap = {}, pairStatsMap = {}, setupStatsMap = {}, sessionStatsMap = {};
     const outcomes = { TP: 0, SL: 0, BE: 0, ManualWin: 0, ManualLoss: 0 };
-    const equityLabels = [], equityData = [];
+    const equityLabels = [], equityData = [], equityDD = [];
+    // Drawdown คิดจากกำไร/ขาดทุนของเทรดเท่านั้น — ฝาก/ถอนไม่ใช่ขาดทุน (วิธีเดียวกับหน้าสถิติ)
+    let cumPnl = 0, peakPnl = 0, mddAbs = 0, mddPct = 0;
     let currentBalance = 0;
 
     let disciplinePoints = 0, totalPossiblePoints = 0;
@@ -536,12 +584,18 @@
 
       if (type === "Deposit" || type === "Withdraw") {
         equityLabels.push(dateStr); equityData.push(currentBalance.toFixed(2));
+        equityDD.push((cumPnl - peakPnl).toFixed(2));
         continue;
       }
 
       if ((type === "Buy" || type === "Sell") && symbol !== "") {
         totalTrades++; totalPnl += pnlOrAmount;
         equityLabels.push(dateStr); equityData.push(currentBalance.toFixed(2));
+        cumPnl += pnlOrAmount; if (cumPnl > peakPnl) peakPnl = cumPnl;
+        const dd = peakPnl - cumPnl;
+        equityDD.push((-dd).toFixed(2));
+        if (dd > mddAbs) mddAbs = dd;
+        if (currentBalance + dd > 0) mddPct = Math.max(mddPct, dd / (currentBalance + dd) * 100);
 
         const setup   = r.setup   ? String(r.setup).trim()   : "";
         const session = r.session ? String(r.session).trim() : "";
@@ -656,16 +710,6 @@
     const expectancy = (wrDec * avgWin) - ((1 - wrDec) * avgLoss);
     const payoffRatio = avgLoss > 0 ? avgWin / avgLoss : (avgWin > 0 ? Infinity : 0);
 
-    // ── (ใหม่) Max Drawdown จาก equity curve (peak-to-trough) ──
-    let mddAbs = 0, mddPct = 0, peakEq = -Infinity;
-    for (const s of equityData) {
-      const v = parseFloat(s);
-      if (v > peakEq) peakEq = v;
-      const dd = peakEq - v;
-      if (dd > mddAbs) mddAbs = dd;
-      if (peakEq > 0) { const p = (dd / peakEq) * 100; if (p > mddPct) mddPct = p; }
-    }
-
     // ── (ใหม่) best / worst day ──
     let bestDay = { key: "", pnl: -Infinity }, worstDay = { key: "", pnl: Infinity };
     for (const k in dailyStatsMap) {
@@ -733,6 +777,7 @@
       },
       equityLabels: equityLabels,
       equityData:   equityData,
+      equityDD:     equityDD,
       aiInsights:   insights,
 
       // ── (ใหม่) metric เชิงลึก ──

@@ -51,7 +51,8 @@
       if(!(tpPts>0)){ out.msg = buy ? 'TP ต้องอยู่สูงกว่าราคาเข้า (Buy)' : 'TP ต้องอยู่ต่ำกว่าราคาเข้า (Sell)'; return out; }
       out.rr = tpPts / slPts;
     }
-    const perLot = P.riskUSD(S.symbol, e, sl, 1);
+    const ri = P.riskInfo(S.symbol, e, sl, 1), perLot = ri.usd;
+    out.ri = ri;
     const bal = P.balance();
     out.riskTarget = bal ? bal * (Number(R.maxRiskPct)||1) / 100 : null;
     if(perLot>0 && isFinite(perLot)){
@@ -147,7 +148,7 @@
     // auto checks
     const st = v.st, near = v.near, items = [];
     if(st) items.push(st.reasons.length ? `<div class="tj-pt-row stop"><i class="fa-solid fa-hand"></i> ${esc(st.reasons.join(' · '))}</div>`
-                     : `<div class="tj-pt-row ok"><i class="fa-solid fa-check"></i> อยู่ในกฎวันนี้ · เทรดไปแล้ว ${st.list.length}/${R.maxTrades} ไม้ · แพ้ติด ${st.streak}/${R.maxLossStreak}</div>`);
+                     : `<div class="tj-pt-row ok"><i class="fa-solid fa-check"></i> อยู่ในกฎวันนี้ · เทรดไปแล้ว ${st.count}/${R.maxTrades} ไม้${st.open?` (เปิดอยู่ ${st.open})`:''} · แพ้ติด ${st.streak}/${R.maxLossStreak}</div>`);
     if(near==null) items.push(`<div class="tj-pt-row warn"><i class="fa-regular fa-newspaper"></i> ยังไม่ได้โหลดข่าว — เช็กเองในหัวข้อข้อห้าม</div>`);
     else items.push(near.length ? `<div class="tj-pt-row stop"><i class="fa-regular fa-newspaper"></i> ข่าวแรงภายใน ${NEWS_MIN} นาที: ${near.map(e=>'<b>'+esc(e.ccy)+'</b> '+esc(e.title)).join(', ')}</div>`
                                 : `<div class="tj-pt-row ok"><i class="fa-regular fa-newspaper"></i> ไม่มีข่าวแรงของ ${esc(S.symbol||'-')} ใน ${NEWS_MIN} นาที</div>`);
@@ -161,7 +162,7 @@
       cell('RR', c.rr!=null ? '1:'+c.rr.toFixed(2) : '—', c.rr!=null ? (minRR && c.rr<minRR ? 'bad' : 'good') : '') +
       cell('SL (จุด)', c.slPts.toFixed(c.slPts<1?4:1)) +
       cell(c.lot!=null ? 'ล็อตที่ควรใช้' : 'เสีย/1 lot', c.lot!=null ? c.lot.toFixed(2) : (c.perLot ? fmt$(c.perLot) : '—'))
-    ) + `<p>${c.lot!=null ? `เสี่ยง ${Number(R.maxRiskPct)||1}% ของพอร์ต ≈ ${fmt$(c.riskTarget)} · ${fmt$(c.perLot)} ต่อ 1 lot` : (c.perLot ? 'ยังไม่รู้ยอดพอร์ต — ใส่ยอดฝากในเมนูฝาก/ถอน เพื่อคำนวณล็อต' : 'Symbol นี้คำนวณมูลค่าต่อ lot อัตโนมัติไม่ได้')} · RR ขั้นต่ำ 1:${minRR}</p>`
+    ) + `<p>${c.lot!=null ? `เสี่ยง ${Number(R.maxRiskPct)||1}% ของพอร์ต ≈ ${fmt$(c.riskTarget)} · ${fmt$(c.perLot)} ต่อ 1 lot` : (c.perLot ? 'ยังไม่รู้ยอดพอร์ต — ใส่ยอดฝากในเมนูฝาก/ถอน เพื่อคำนวณล็อต' : P.riskWhy(c.ri))}${c.perLot && c.ri.index ? ` · สัญญา ${c.ri.index} = ${c.ri.contract}/lot` : ''} · RR ขั้นต่ำ 1:${minRR}</p>`
       : `<p class="m-0">${esc(c.msg)}</p>`;
     // footer
     const head = v.level==='go' ? ['go','fa-circle-check','เข้าได้ตามแผน', `เกรด ${v.grade}${c.rr!=null?' · RR 1:'+c.rr.toFixed(1):''}${c.lot!=null?' · '+c.lot.toFixed(2)+' lot':''}`]
@@ -217,6 +218,9 @@
     }, 80);
   }
   function toast(msg){ const o=document.querySelector('.tj-toast'); if(o) o.remove(); const t=document.createElement('div'); t.className='tj-toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 3200); }
+
+  // ได้อัตราแลกเปลี่ยน / ตั้งขนาดสัญญาแล้ว → คำนวณใหม่
+  document.addEventListener('tj:rates', ()=>{ if(el && el.classList.contains('show')) update(); });
 
   window.tjOpenPreTrade = function(){
     if(!window.tjPB){ toast('ยังโหลด Playbook ไม่เสร็จ ลองใหม่อีกครั้ง'); return; }
