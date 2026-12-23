@@ -351,7 +351,7 @@
             ${(p.examples||[]).map((u,k)=>`<div class="tj-pb-ex-th"><img src="${esc((window.tjThumb && window.tjThumb(u)) || u)}" alt="" loading="lazy"><button type="button" data-exdel="${i}:${k}" aria-label="ลบภาพ"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}
             ${(p.examples||[]).length < 4 ? `<label class="tj-pb-ex-add" title="อัปโหลดภาพ"><input type="file" accept="image/*" data-exfile="${i}" hidden><i class="fa-solid fa-plus"></i><span>อัปโหลด</span></label>` : ''}
           </div>
-          ${(p.examples||[]).length < 4 ? `<div class="input-group input-group-sm mt-2"><input type="url" class="form-control" data-exurl="${i}" placeholder="หรือวางลิงก์ภาพ / ลิงก์ TradingView (tradingview.com/x/…)"><button type="button" class="btn btn-outline-secondary" data-exurladd="${i}">เพิ่ม</button></div>` : ''}
+          ${(p.examples||[]).length < 4 ? `<div class="input-group input-group-sm mt-2"><input type="url" class="form-control" data-exurl="${i}" placeholder="หรือวางลิงก์ภาพ / ลิงก์ TradingView / Openmarket"><button type="button" class="btn btn-outline-secondary" data-exurladd="${i}">เพิ่ม</button></div>` : ''}
         </div></div>`).join('');
     let list = JSON.parse(JSON.stringify(prefs.playbook));
     const el = modal('tjPlaybookModal','<i class="fa-solid fa-book me-2"></i> Playbook ของคุณ',
@@ -362,8 +362,11 @@
     const addEx = (i, url)=>{ collect(); list[i].examples = (list[i].examples||[]).concat([url]).slice(0,4); render(); };
     const render = ()=>{ box.innerHTML = draw(list); box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ collect(); list.splice(+b.dataset.del,1); render(); });
       box.querySelectorAll('[data-exdel]').forEach(b=>b.onclick=()=>{ const [i,k] = b.dataset.exdel.split(':').map(Number); collect(); list[i].examples.splice(k,1); render(); });
-      box.querySelectorAll('[data-exurladd]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.exurladd, inp=box.querySelector('[data-exurl="'+i+'"]'), u=(inp.value||'').trim();
-        if(!/^https?:\/\/\S+$/i.test(u)){ toast('ลิงก์ไม่ถูกต้อง — ต้องขึ้นต้นด้วย https://'); return; } addEx(i, u); });
+      box.querySelectorAll('[data-exurladd]').forEach(b=>b.onclick=async ()=>{ const i=+b.dataset.exurladd, inp=box.querySelector('[data-exurl="'+i+'"]'), u=(inp.value||'').trim();
+        if(!/^https?:\/\/\S+$/i.test(u)){ toast('ลิงก์ไม่ถูกต้อง — ต้องขึ้นต้นด้วย https://'); return; }
+        let link = u;
+        if(window.tjOpenmarket && window.tjOpenmarket.isShare(u)){ b.disabled = true; link = await window.tjOpenmarket.resolve(u); b.disabled = false; if(!link){ toast('ดึงภาพจากลิงก์ Openmarket ไม่ได้ — อัปโหลดเป็นไฟล์ภาพแทนได้'); return; } }
+        addEx(i, link); });
       box.querySelectorAll('[data-exfile]').forEach(inp=>inp.onchange=async ()=>{ const f = inp.files && inp.files[0]; if(!f) return; const i=+inp.dataset.exfile;
         if(!window.api || !window.api.uploadImage){ toast('อัปโหลดไม่ได้ — ลองรีเฟรชหน้า'); return; }
         const lab = inp.closest('.tj-pb-ex-add'); if(lab) lab.classList.add('busy'); toast('กำลังอัปโหลดภาพ…', 8000);

@@ -17,7 +17,7 @@
     const o=$('tj-mytv-open-sub'); if(o) o.textContent=sym+' · '+(TFN[tf]||tf)+(id?' · Layout ของฉัน':'');
     const u=$('tj-mytv-url'); if(u && document.activeElement!==u) u.value=get();
     const LN={ fileHtf:'chartHtfUrl', fileBefore:'chartBeforeUrl', fileAfter:'chartAfterUrl' };
-    document.querySelectorAll('.tj-mytv-pbtn').forEach(b=>{ const inp=document.querySelector('#tradeForm [name="'+LN[b.dataset.slot]+'"]'); b.classList.toggle('done', !!(inp && /tradingview\.com\/x\//.test(inp.value))); });
+    document.querySelectorAll('.tj-mytv-pbtn').forEach(b=>{ const inp=document.querySelector('#tradeForm [name="'+LN[b.dataset.slot]+'"]'); b.classList.toggle('done', !!(inp && /tradingview\.com\/x\/|openmarket\.xyz\//.test(inp.value))); });
   }
   let opened=false;
   $('tj-mytv-open') && $('tj-mytv-open').addEventListener('click',()=>{ opened=true; window.open(tvUrl(),'_blank','noopener'); });
