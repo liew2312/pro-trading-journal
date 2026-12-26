@@ -1,4 +1,4 @@
-window.APP_BUILD = '2026-12-23-v78';
+window.APP_BUILD = '2026-12-26-v79';
 console.log('[APP] LiewTrade Journal build', window.APP_BUILD);
 // แสดงเลขเวอร์ชันในหน้าตั้งค่า
 (function(){ var el = document.getElementById('appVersionLabel'); if (el) el.textContent = 'เวอร์ชัน ' + window.APP_BUILD; })();

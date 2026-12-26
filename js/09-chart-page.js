@@ -42,6 +42,7 @@
     const h=$('tj-htf-tf'), l=$('tj-ltf-tf'), hv=pick('tf_htf'), lv=pick('tf_ltf');
     if(h) h.textContent = hv ? '· '+hv : ''; if(l) l.textContent = lv ? '· '+lv : '';
   }
+  window.tjPaintTf = paintTf;
   document.addEventListener('change', e=>{ if(e.target && e.target.classList && e.target.classList.contains('tj-tf-in')) paintTf(); });
   window.tjClearShot = function(slot){ window._tjShots[slot]=null; const inp=$(slot); if(inp) inp.value=''; if(!slotFile(slot)){ const li=linkInput(slot); if(li) li.value=''; } renderShots(); };
   SLOTS.forEach(s=>{ const li=linkInput(s); if(li) li.addEventListener('input', renderShots); });

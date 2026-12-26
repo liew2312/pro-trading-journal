@@ -8,6 +8,12 @@
 [data-accent="pastel"] .btn-check:checked + .tj-tf{background:var(--pj-hi);border-color:var(--pj-hi);color:#15141A;}
 [data-accent="pastel"] .tj-tf{border-radius:999px;}
 @media(max-width:600px){ .tj-tf-chips{display:grid;grid-template-columns:repeat(4,1fr);} .tj-tf{min-width:0;} }
+/* v79: TF เข้าออเดอร์ 5S–H4 อยู่ในกล่องภาพจุดเข้า · D1/W1 โชว์เฉพาะออเดอร์เก่าที่เคยเลือกไว้ */
+.tj-tf-entry{display:grid;grid-template-columns:repeat(7,1fr);}
+.tj-tf-entry .tj-tf{min-width:0;}
+.tj-tf-old{display:none;}
+.btn-check:checked + .tj-tf-old{display:block;}
+@media(max-width:600px){ .tj-tf-entry{grid-template-columns:repeat(5,1fr);} .tj-tf-entry .tj-tf{padding:9px 0;} }
 
 /* ══════════ v46: ปฏิทินมือถือ — แสดงยอดกำไร/ขาดทุนเล็กๆ ในช่องวัน ══════════ */
 @media(max-width:600px){
