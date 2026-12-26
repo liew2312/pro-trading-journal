@@ -96,7 +96,8 @@
     summary.innerHTML = `<div class="tj-sum-card">
       <div class="tj-sum-top"><div><div class="sym">${esc(v('symbol').toUpperCase()||'—')} <span class="tj-hist-tag" style="background:var(--brand-tint);color:var(--brand)">${esc(v('type'))}</span></div><div class="small text-muted">${esc(v('tradeDate'))} ${esc(v('entryTime'))}${v('session')?' · '+esc(v('session')):''}</div></div>
       <div class="text-end"><div class="pnl ${pnl>0?'text-gain':(pnl<0?'text-loss':'')}">${isFinite(pnl)?fmt$(pnl,true):'—'}</div><div class="small fw-bold ${r>0?'text-gain':(r<0?'text-loss':'')}">${r!=null?(r>0?'+':'')+r.toFixed(2)+'R':''}</div></div></div>
-      ${row('Timeframe', (()=>{ const h=form.querySelector('.tj-tf-in[name="tf_htf"]:checked'), l=form.querySelector('.tj-tf-in[name="tf_ltf"]:checked'); return (h||l) ? esc((h?h.value.split(':')[1]:'—')+' → '+(l?l.value.split(':')[1]:'—')) : '—'; })(), 1)}
+      ${row('TF วิเคราะห์', esc((form.querySelector('.tj-tf-in[name="tf_htf"]:checked')||{value:':—'}).value.split(':')[1]), 1)}
+      ${row('TF เข้าออเดอร์', esc((form.querySelector('.tj-tf-in[name="tf_ltf"]:checked')||{value:':—'}).value.split(':')[1]), 6)}
       ${row('Entry / SL / TP', `${esc(v('entryPrice')||'—')} / ${esc(v('slPrice')||'—')} / ${esc(v('tpPrice')||'—')}`, 2)}
       ${row('Lot · Risk', `${esc(v('lots')||'—')} lot · ${isFinite(risk)?fmt$(risk):'—'}${pct?' ('+pct[1]+')':''} · R:R ${rr}`, 2)}
       ${row('Setup', `${esc(($('f_setup').selectedOptions[0]||{}).textContent && $('f_setup').value ? $('f_setup').selectedOptions[0].textContent : '—')}${g?` <span class="tj-grade ${g==='A+'?'gAp':('g'+g)}" style="margin-left:6px">${g}</span>`:''}`, 3)}
@@ -137,7 +138,7 @@
   function applyMore(){
     form.classList.toggle('tj-lite', !showMore);
     moreBtn.innerHTML = showMore ? '<i class="fa-solid fa-chevron-up"></i> ซ่อนช่องละเอียด'
-      : '<i class="fa-solid fa-chevron-down"></i> แสดงช่องละเอียด <small>TF · Confluence · อารมณ์ · MAE/MFE · ภาพ HTF</small>';
+      : '<i class="fa-solid fa-chevron-down"></i> แสดงช่องละเอียด <small>TF วิเคราะห์ · Confluence · อารมณ์ · MAE/MFE · ภาพ HTF</small>';
   }
   moreBtn.addEventListener('click', ()=>{ showMore = !showMore; ls.set('tj_form_more', showMore); applyMore(); });
   window.tjFormShowMore = function(){ if(!showMore){ showMore = true; applyMore(); } };
